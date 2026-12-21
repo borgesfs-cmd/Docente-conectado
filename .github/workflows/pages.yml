@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   testar:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -50,7 +50,7 @@ jobs:
   publicar:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: testar
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       pages: write
