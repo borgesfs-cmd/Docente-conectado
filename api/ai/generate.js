@@ -86,7 +86,7 @@ async function callModel(endpoint, model, field, source, isQuestion, apiKey, fet
 export async function routeGeneration(body, apiKey, fetchImpl = fetch, groqApiKey = '') {
   if (!apiKey && !groqApiKey) throw Object.assign(new Error('Roteador ainda não configurado.'), { status: 503 });
   const { field, source, isQuestion } = sourceText(body);
-  const excluded = new Set(Array.isArray(body.excludeModels) ? body.excludeModels.filter(x => MODELS.includes(x)) : []);
+  const excluded = new Set(Array.isArray(body.excludeModels) ? body.excludeModels.filter(x => MODELS.includes(x) || GROQ_MODELS.includes(x)) : []);
   const candidates = MODELS.filter(model => !excluded.has(model));
   const failures = [];
   // Prefer the independent Groq free tier when its server-side key is set.
