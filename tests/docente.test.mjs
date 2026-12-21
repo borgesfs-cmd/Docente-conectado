@@ -156,3 +156,24 @@ test('PPC retirado não volta nas orientações nem em prompts novos',async t=>{
  assert.match(plans,/PPC 2023\.docx/);
  assert.match(plans,/23\/11\/2026/);
 });
+test('três fontes oficiais na base, sem associar DCNs de Psicologia a outro curso',async t=>{
+ const p=await start(t,true),f=p.frames()[1];
+ const x=await p.evaluate(()=>({
+  ps:dcGuidanceDetailsHTML('Psicologia'),
+  outro:dcGuidanceDetailsHTML('Administração'),
+  prompt:qpBuildPrompt(),
+  planoSig:qpSignature()
+ }));
+ assert.match(x.ps,/Base de referências oficiais/);
+ for(const link of ['regimento-geral-23-2.pdf','252621-rces001-23/file','guia_de_elaboracao_revisao_de_itens_v1.pdf']){
+  assert(x.ps.includes(link));
+ }
+ assert.doesNotMatch(x.outro,/252621-rces001-23/);
+ assert.match(x.prompt,/REVISÃO DE ITENS — REFERÊNCIA TÉCNICA/);
+ assert.match(x.prompt,/regimento-geral-23-2\.pdf/);
+ assert.match(x.planoSig,/referencias-oficiais-v1/);
+ const refs=await f.evaluate(()=>views.referencias());
+ assert.match(refs,/Base de referências oficiais/);
+ assert.match(refs,/PPC 2023\.docx/);
+ assert.doesNotMatch(x.ps,/2026-11-12\.docx/);
+});
