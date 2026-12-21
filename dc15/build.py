@@ -13,6 +13,8 @@ def inject(html,names):
 base=text(SRC/'index.html')
 # The assessment module must cite the applicable PPC, not the withdrawn 12/11 draft.
 revised = [
+    ("<p><strong>As questões não são elaboradas nesta interface.</strong> Ela gera um prompt com suas especificações. Copie esse texto para o GPT, anexe os materiais necessários e obtenha as questões no chat.</p>",
+     "<p>Você pode <strong>gerar um rascunho de questão com IA nesta interface</strong> e revisá-lo antes de acrescentar ao banco, ou preparar um prompt para usar em uma ferramenta externa. A elaboração automática gera uma questão por vez; a decisão e a versão final permanecem com o professor.</p>"),
     ("if(cls.contains('exam-item')||cls.contains('paper-key'))", "if(cls.contains('exam-item')||cls.contains('paper-key')||cls.contains('exam-analysis')||cls.contains('exam-analysis-item'))"),
     ("if(tag==='H2'){const xs=", "if(tag==='H2'||cls.contains('exam-analysis-item-title')){const xs="),
     ("const item={id:uid(),q,caption:", "const scope=dcProof(e).sourceMode, itemId=scope==='bank'?e.items[q-1]?.id:'';if(scope==='bank'&&!itemId)throw Error('A prova não tem uma questão com esse número.');const item={id:uid(),q,scope,itemId,caption:"),
