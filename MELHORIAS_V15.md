@@ -28,3 +28,7 @@ npm test
 A edição web usa apenas o pacote aberto WebLLM, embarcado localmente em versão fixada para o piloto. O modelo e seu componente WebGPU são carregados sob demanda de endereços com revisão fixa. Confira a licença Apache-2.0 da biblioteca e do modelo de origem, o desempenho em português e o tamanho do download antes de oferecer o piloto aos docentes. A versão DOCX usa leitura de texto por APIs nativas sujeita a limites; não interpreta links, relacionamentos externos nem macros. O banco usa o armazenamento local existente e valida os campos segundo um esquema fixo, sem novos provedores.
 
 O GitHub Actions usa Playwright, axe-core, Gitleaks e OSV-Scanner. Não incluir provas, gabaritos, informações de alunos, segredos ou outros materiais restritos em um repositório público. A verificação automática de acessibilidade cobre um conjunto de regras e não substitui revisão manual. Nenhuma API paga ou conta de IA é necessária para o fluxo comum.
+
+### Análise no documento do professor
+
+A versão docente pode incluir análise pedagógica da avaliação e de cada questão, além de um parecer psicométrico **pré-aplicação**. Campos declarados (competência, Bloom, dificuldade prevista), composição da prova e verificações estruturais orientam a conferência. As notas do professor são editáveis e não saem na prova do aluno. Não se estimam índices de dificuldade observada, discriminação, confiabilidade ou parâmetros de TRI sem dados de aplicação; o sistema não coleta respostas. Novas avaliações começam em **2027/1**; a data e o semestre continuam editáveis.

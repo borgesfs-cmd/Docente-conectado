@@ -13,6 +13,8 @@ def inject(html,names):
 base=text(SRC/'index.html')
 # The assessment module must cite the applicable PPC, not the withdrawn 12/11 draft.
 revised = [
+    ("if(cls.contains('exam-item')||cls.contains('paper-key'))", "if(cls.contains('exam-item')||cls.contains('paper-key')||cls.contains('exam-analysis')||cls.contains('exam-analysis-item'))"),
+    ("if(tag==='H2'){const xs=", "if(tag==='H2'||cls.contains('exam-analysis-item-title')){const xs="),
     ("const item={id:uid(),q,caption:", "const scope=dcProof(e).sourceMode, itemId=scope==='bank'?e.items[q-1]?.id:'';if(scope==='bank'&&!itemId)throw Error('A prova não tem uma questão com esse número.');const item={id:uid(),q,scope,itemId,caption:"),
     ("if(dcAssets(e).some(a=>!num.includes(a.q)))out.push('há imagem ou tabela sem número correspondente');",
      "if(dcAssets(e).some(a=>!a.scope&&!num.includes(a.q)))out.push('há imagem ou tabela sem número correspondente');"),
@@ -52,7 +54,7 @@ def plan(m):
     return m[1]+base64.b64encode(inner.encode()).decode()+m[3]
 html,n=re.subn(pattern,plan,base)
 if n!=1: raise ValueError('Esperado um único módulo de planos')
-html=inject(html,['model.js','bank.js','imports.js','questions-focus.js','dialog-viewport.js','references.js','output-review.js'])
+html=inject(html,['model.js','bank.js','imports.js','questions-focus.js','dialog-viewport.js','references.js','output-review.js','assessment-analysis.js'])
 shutil.copytree(SRC,OUT,dirs_exist_ok=True)
 (OUT/'index.html').write_text(html,encoding='utf-8')
 (OUT/'assets').mkdir(exist_ok=True)

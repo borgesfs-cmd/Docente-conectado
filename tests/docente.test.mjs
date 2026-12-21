@@ -284,3 +284,40 @@ test('anexos seguem o identificador da questão do banco após mudança de posi�
  });
  assert.deepEqual(found,{before:[0,1,0],after:[1,0],removed:true});
 });
+test('versão docente traz análise qualitativa editável, com 2027/1 inicial e sem vazar ao aluno',async t=>{
+ const p=await start(t,true);
+ const academic=await p.evaluate(()=>{
+  const e=exam(),d=dcProof(e);Object.assign(e,{title:'Avaliação fictícia',course:'Psicologia',discipline:'Exemplo',teacher:'Docente fictício',period:'A01',target:'10'});
+  Object.assign(d,{disciplineCode:'EX04',date:'2027-05-16',body:'Questão 1 (10 pontos)\nLeia o material.\nA) Primeira alternativa.\nB) Segunda alternativa.\nC) Terceira alternativa.',key:'Gabarito docente: A',reviewed:true,totalChecked:true});
+  return d.academicTerm;
+ });
+ assert.equal(academic,'2027/1');
+ await p.locator('#dcOpenPaper').click();
+ assert.equal(await p.locator('#paper_academicTerm').inputValue(),'2027/1');
+ await p.locator('#dcContinueHeader').click();
+ await p.getByRole('button',{name:'Conferir versão do professor'}).click();
+ assert.match(await p.locator('#dcModalBody article').innerText(),/Análise pedagógica e psicométrica da avaliação/i);
+ assert.match(await p.locator('#dcModalBody article').innerText(),/dependem de respostas/);
+ await p.getByRole('button',{name:'Editar análise da prova'}).click();
+ await p.locator('#dc16Ped').fill('NOTA GERAL DOCENTE');
+ await p.locator('#dc16ItemPed').fill('NOTA PEDAGÓGICA DOCENTE');
+ await p.locator('#dc16ItemMeasure').fill('NOTA DE MEDIDA DOCENTE');
+ await p.locator('#dc16Difficulty').selectOption('Média');
+ await p.getByRole('button',{name:'Voltar à conferência docente'}).click();
+ const teacher=await p.locator('#dcModalBody article').innerText();
+ for(const val of ['NOTA GERAL DOCENTE','NOTA PEDAGÓGICA DOCENTE','NOTA DE MEDIDA DOCENTE','Média (não medida)'])assert(teacher.includes(val));
+ const got=await p.evaluate(async()=>{
+  const e=exam(),d=dcProof(e);
+  const docente=new TextDecoder().decode(await (await dcWordDocument(e,d,true)).arrayBuffer());
+  const aluno=new TextDecoder().decode(await (await dcWordDocument(e,d,false)).arrayBuffer());
+  return {docente:docente.includes('NOTA PEDAGÓGICA DOCENTE'),aluno:aluno.includes('NOTA PEDAGÓGICA DOCENTE')||aluno.includes('Análise pedagógica e psicométrica')};
+ });
+ assert.deepEqual(got,{docente:true,aluno:false});
+ await p.getByRole('button',{name:'Conferir prova para o aluno'}).click();
+ assert.doesNotMatch(await p.locator('#dcModalBody article').innerText(),/NOTA (GERAL|PEDAGÓGICA)|Análise pedagógica e psicométrica/i);
+ await p.getByRole('button',{name:'Conferir versão do professor'}).click();
+ await p.getByRole('button',{name:'Editar análise da prova'}).click();
+ await p.locator('#dc16Include').uncheck();
+ await p.getByRole('button',{name:'Voltar à conferência docente'}).click();
+ assert.doesNotMatch(await p.locator('#dcModalBody article').innerText(),/Análise pedagógica e psicométrica/i);
+});
