@@ -32,6 +32,15 @@ test('alternativa exclui o modelo anterior e começa por outro modelo gratuito',
  assert.deepEqual(seen,[dc15AIModels[1]]);
 });
 
+test('roteador aceita todos os campos do plano que recebem sugestão com IA',async()=>{
+ const seen=[];const fakeFetch=async(_url,options)=>{const body=JSON.parse(options.body);seen.push(body);return response(200,{choices:[{message:{content:'Proposta editável.'}}]});};
+ for(const field of ['Conteúdo programático','Metodologia','Concepção de avaliação','Apresentação das metodologias ativas','Observação do cronograma','Objetivo geral','Objetivo específico']){
+  const result=await routeGeneration({field,source:'Contexto acadêmico fictício.'},'server-secret',fakeFetch);
+  assert.equal(result.text,'Proposta editável.');
+ }
+ assert.equal(seen.length,7);assert.equal(seen.at(-1).max_tokens,320);
+});
+
 test('alternativa não repete modelos quando todos já foram tentados',async()=>{
  let calls=0;const fakeFetch=async()=>{calls++;return response(200,{choices:[{message:{content:'Não deveria ser chamada'}}]});};
  await assert.rejects(routeGeneration({field:'Metodologia',source:'Plano fictício.',excludeModels:dc15AIModels},'server-secret',fakeFetch),e=>e.status===409);
@@ -41,7 +50,7 @@ test('alternativa não repete modelos quando todos já foram tentados',async()=>
 test('roteador limita tarefa e tamanho de contexto sem chamar o provedor',async()=>{
  let called=false;const fakeFetch=async()=>{called=true;return response(200,{choices:[]});};
  await assert.rejects(routeGeneration({field:'Campo desconhecido',source:'x'},'server-secret',fakeFetch),/Campo não permitido/);
- await assert.rejects(routeGeneration({field:'Metodologia',source:'x'.repeat(1801)},'server-secret',fakeFetch),/ultrapassa o limite/);
+ await assert.rejects(routeGeneration({field:'Metodologia',source:'x'.repeat(4301)},'server-secret',fakeFetch),/ultrapassa o limite/);
  assert.equal(called,false);
 });
 
