@@ -8,6 +8,7 @@ Sistema HTML de apoio ao planejamento de ensino e à organização de avaliaçõ
 - Prompt mestre e documentação em `docs/referencias/`.
 - Calendário acadêmico PUC Goiás 2027 em `docs/referencias/Calendario_Academico_PUC_Goias_2027.pdf`.
 - Workflow do GitHub Actions para publicar atualizações no GitHub Pages.
+- Critérios de qualidade, critérios de aceite e plano de testes permanentes em `docs/referencias/Criterios_de_Qualidade_e_Testes.md`; instruções para Codex/Work em `AGENTS.md`.
 
 ## Como usar
 
