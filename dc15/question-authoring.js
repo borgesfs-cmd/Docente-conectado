@@ -63,7 +63,7 @@
    const excludeModels=alternate&&window.dc15LastAIModel?[window.dc15LastAIModel]:[];
    const output=await run('Questão para avaliação',request,s=>{if(status.isConnected)status.textContent=s;},{excludeModels});
    if(!status.isConnected||exam()?.id!==examId)return;
-   field.value=output;result.hidden=false;button.dataset.dc15Alternate='true';button.textContent='Gerar alternativa com outro modelo';status.textContent='Rascunho de '+(window.dc15LastAIModel||'modelo automático')+'. Confira, edite e valide antes de acrescentar.';
+   field.value=output;result.hidden=false;button.dataset.dc15Alternate='true';button.textContent='Gerar alternativa com outro modelo';status.textContent='Rascunho de '+(window.dc15LastAIProvider==='groq'?'Groq · ':window.dc15LastAIProvider==='vercel-ai-gateway'?'Vercel AI Gateway · ':'')+(window.dc15LastAIModel||'modelo automático')+'. Confira, edite e valide antes de acrescentar.';
   }catch(err){if(status.isConnected)status.textContent=(alternate?'Alternativa indisponível: ':'IA automática indisponível: ')+String(err?.message||'erro').slice(0,180)+'. O rascunho atual foi preservado; o prompt externo continua disponível.';}
   finally{button.disabled=false;}
  }
