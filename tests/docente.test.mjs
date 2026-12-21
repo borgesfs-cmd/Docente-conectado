@@ -177,3 +177,13 @@ test('três fontes oficiais na base, sem associar DCNs de Psicologia a outro cur
  assert.match(refs,/PPC 2023\.docx/);
  assert.doesNotMatch(x.ps,/2026-11-12\.docx/);
 });
+
+test('PDI 2022–2026 aparece nos planos sem impor regras às avaliações',async t=>{
+ const p=await start(t,true),f=p.frames()[1];
+ const plans=await f.evaluate(()=>views.referencias());
+ assert.match(plans,/PDI 2022–2026 • revisão de fevereiro de 2023/);
+ assert.match(plans,/não é aplicado automaticamente ao planejamento de 2027/);
+ const test=await p.evaluate(()=>({guide:dcGuidanceDetailsHTML('Psicologia'),prompt:qpBuildPrompt()}));
+ assert.doesNotMatch(test.guide,/PDI 2022–2026/);
+ assert.doesNotMatch(test.prompt,/PDI_2022_2026.pdf/);
+});
