@@ -4,6 +4,8 @@ A fonte estável em `docs/index.html` continua sendo a base. Os módulos em `dc1
 
 ## Para o professor
 
+- Na **conferência de saída**, use **Editar antes de exportar** para corrigir os dados e **Corrigir questões** para rever o conteúdo. O arquivo discente não leva o rótulo de versão ou os campos docentes. Indícios de gabarito no texto e pendências conhecidas retêm a saída discente até revisão. Apenas a versão do professor é identificada como tal. O sistema não aplica provas. O professor confirma data, semestre letivo (fevereiro–junho ou agosto–dezembro), numeração em sequência e valores antes de exportar. Conflitos são sinalizados sem alteração automática dos dados.
+
 - Em **Questões e Avaliações**, **Importar prova para o modelo institucional** é a entrada para formatar uma prova já feita. Para criar ou abrir avaliações anteriores, use **Gerenciar avaliações**. As etapas de preparação, prompt e banco permanecem separadas.
 
 - No **Plano de Ensino**, uma etapa por vez: toque em **Etapas do plano** para mudar de seção. Campos principais e ações de trabalho ficam à vista; ações auxiliares estão em **Mais opções**.

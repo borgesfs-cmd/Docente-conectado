@@ -35,7 +35,7 @@ function dc15ApplySuggestion(){
  if(!c||!p||p.id!==d.id||String(p[c.path]||'')!==d.before){toast('O plano mudou. Abra uma nova comparação.');return;}
  if(!v){toast('Edite a proposta antes de aplicar.');return;}
  if(d.before&&v!==d.before&&!confirm('Substituir somente o texto deste campo?'))return;
- p[c.path]=v;if(c.path==='method'&&p.methodPlan)p.methodPlan.strategies=v;
+ p[c.path]=v;if(c.path==='method'&&p.methodPlan)p.methodPlan={strategies:v};
  p.finalReviewed=false;p.updated=new Date().toISOString();persist();document.getElementById('modal').close();render();toast('Campo atualizado após sua revisão.');
 }
 async function dc15LocalAI(){

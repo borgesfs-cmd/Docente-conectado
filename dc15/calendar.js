@@ -1,14 +1,16 @@
 /* Calendar — PUC Goiás 2027, no network. */
 const dcCal15Range='2027-03-25..2027-03-27';
-const dcCal15Term=p=>String(p?.semester||'').trim().match(/^(2027)\s*[/.-]\s*([12])$/)?.slice(1).join('/')||'';
+function dc15NormalizeTerm(value){const m=String(value||'').trim().match(/^(20\d{2}|\d{2})\s*[/.-]?\s*([12])$/);return m?(m[1].length===2?'20'+m[1]:m[1])+'/'+m[2]:'';}
+const dcCal15Term=p=>dc15NormalizeTerm(p?.semester);
 const dcCal15Catalog=p=>PUC_CALENDAR[dcCal15Term(p)]||null;
+const dcCal15TermDates=(p)=>{const term=dcCal15Term(p);if(!term||!validDate(p.start)||!validDate(p.end)||p.start>p.end)return false;const year=term.slice(0,4),sem=term.slice(-1),lo=sem==='1'?'02':'08',hi=sem==='1'?'06':'12';return [p.start,p.end].every(d=>d.slice(0,4)===year&&d.slice(5,7)>=lo&&d.slice(5,7)<=hi);};
 const dcCal15Official=p=>excludedDates((dcCal15Catalog(p)?.excluded||[]).join('\n'));
 const dcCal15Blocked=p=>new Set([...excludedDates(p.excluded||''),...dcCal15Official(p)]);
 const dcCal15Suspended=(p,date)=>p.events.some(e=>e.date===date&&e.scope!=='outra'&&e.effect==='suspender');
 const dcCal15Problem=(p,date)=>validDate(date)&&(dcCal15Blocked(p).has(date)||dcCal15Suspended(p,date)||(validDate(p.start)&&date<p.start)||(validDate(p.end)&&date>p.end));
 const dcCal15ExceptionKey=(p,date)=>[String(p.semester||'').trim(),date,p.start,p.end,dcCal15Blocked(p).has(date),dcCal15Suspended(p,date)].join('|');
 const dcCal15Approved=(p,r)=>r.manual===true&&r.calendarExceptionKey===dcCal15ExceptionKey(p,r.date)&&!!String(r.calendarExceptionReason||'').trim();
-const dcCal15Applied=p=>{const term=dcCal15Term(p), c=dcCal15Catalog(p), dates=excludedDates(p.excluded||'');return !!c&&p.calendarSource===PUC_CAL_SOURCE&&validDate(p.start)&&validDate(p.end)&&[...dcCal15Official(p)].every(d=>dates.has(d))&&(p.calendarMilestones||[]).length>0&&(p.calendarMilestones||[]).every(m=>m.semester===term);};
+const dcCal15Applied=p=>{const term=dcCal15Term(p), c=dcCal15Catalog(p), dates=excludedDates(p.excluded||'');return !!c&&p.calendarSource===PUC_CAL_SOURCE&&dcCal15TermDates(p)&&[...dcCal15Official(p)].every(d=>dates.has(d))&&(p.calendarMilestones||[]).length>0&&(p.calendarMilestones||[]).every(m=>m.semester===term);};
 const dcCal15BlockedAssessments=p=>[...p.assessments,...(p.aiDate?[{date:p.aiDate,title:'Avaliação Interdisciplinar (AI)'}]:[])].filter(a=>validDate(a.date)&&(dcCal15Blocked(p).has(a.date)||dcCal15Suspended(p,a.date)));
 function dcCal15Close(){document.getElementById('modal').close();}
 let dcCal15Proposal=null;
@@ -16,20 +18,20 @@ const dcCal15State=p=>JSON.stringify([p.id,p.semester,calSignature(p),p.schedule
 reviewAcademicCalendar=function(){
  const p=current(),cal=dcCal15Catalog(p),term=dcCal15Term(p);if(!cal){toast('Não há calendário PUC incorporado para este semestre. Use ICS/TXT ou registre as exceções manualmente.');return;}
  dcCal15Proposal={type:'calendar',state:dcCal15State(p)};
- const keep=validDate(p.start)&&validDate(p.end)&&p.start<=p.end;
+ const keep=dcCal15TermDates(p);
  openModal('Conferir calendário acadêmico '+term,'<p><strong>Fonte:</strong> '+esc(PUC_CAL_SOURCE)+'</p><p>As aulas regulares não serão marcadas nos feriados abaixo. Confira antes de aplicar; o cronograma não muda até a etapa de recálculo.</p><div class="field"><label for="calendarStartChoice">Período da turma</label><select id="calendarStartChoice">'+(keep?'<option value="keep">Manter '+esc(rangeLabel(p.start,p.end))+'</option>':'<option value="">Selecione o início</option>')+cal.starts.map(([d,l])=>'<option value="'+d+'">'+esc(l)+' · fim '+esc(dateBR(cal.end))+'</option>').join('')+'</select></div><h3>Feriados e recessos</h3><ul>'+cal.excluded.map(x=>{const [a,b=a]=x.split('..');return '<li>'+esc((x===dcCal15Range?'Semana Santa — feriado/recesso: ':'')+rangeLabel(a,b))+'</li>';}).join('')+'</ul><details><summary>Atividades e prazos institucionais</summary><ul>'+cal.milestones.map(m=>'<li>'+esc(m.title+': '+rangeLabel(m.start,m.end))+'</li>').join('')+'</ul></details><p>Datas manuais e avaliações não serão apagadas. Conflitos ficarão visíveis para revisão.</p><div class="actions"><button class="primary" onclick="applyAcademicCalendar()">Confirmar e aplicar o calendário</button><button onclick="dcCal15Close()">Cancelar</button></div>');
 };
 applyAcademicCalendar=function(){
  const p=current(),cal=dcCal15Catalog(p),term=dcCal15Term(p),q=dcCal15Proposal;
  if(!cal||q?.type!=='calendar'||q.state!==dcCal15State(p)){toast('O plano mudou. Abra a conferência novamente.');return;}
  const d=document.getElementById('calendarStartChoice')?.value;
- if(d==='keep'){if(!validDate(p.start)||!validDate(p.end)||p.start>p.end){toast('Informe um período válido.');return;}}
+ if(d==='keep'){if(!dcCal15TermDates(p)){toast('As datas existentes não correspondem a este semestre. Selecione o início correto.');return;}}
  else if(cal.starts.some(([date])=>date===d)){p.start=d;p.end=cal.end;}
  else{toast('Selecione o início previsto para a turma.');return;}
  const prior=new Map((p.calendarMilestones||[]).filter(m=>m.semester===term).map(m=>[m.id,m.classDate]));
  p.calendarMilestones=cal.milestones.map(m=>({...m,semester:term,source:PUC_CAL_SOURCE,classDate:prior.get(m.id)||''}));
  p.excluded=[...new Set([...String(p.excluded||'').split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean),...cal.excluded])].join('\n');
- p.calendarSource=PUC_CAL_SOURCE;p.calendarReviewed=false;p.finalReviewed=false;p.updated=new Date().toISOString();dcCal15Proposal=null;persist();dcCal15Close();render();toast('Calendário aplicado. Confira os dias de aula e gere a prévia dos encontros.');
+ p.semester=term;p.calendarSource=PUC_CAL_SOURCE;p.calendarReviewed=false;p.finalReviewed=false;p.updated=new Date().toISOString();dcCal15Proposal=null;persist();dcCal15Close();render();toast('Calendário aplicado. Confira os dias de aula e gere a prévia dos encontros.');
 };
 const dcCal15PreviousSchedule=calculateSchedule;
 calculateSchedule=function(p){const blocked=dcCal15Blocked(p);return dcCal15PreviousSchedule(p).filter(r=>r.manual||!blocked.has(r.date));};
@@ -129,3 +131,14 @@ sanitizePlan=function(data){
  return p;
 };
 Object.assign(window.PEI_TEST,{calculateSchedule,sanitizePlan});
+
+const dcCal15PriorProposals=scheduleProposalRows;
+scheduleProposalRows=function(p){
+ const blocked=dcCal15Blocked(p);
+ const filtered={...p,assessments:p.assessments.filter(a=>!blocked.has(a.date)&&!dcCal15Suspended(p,a.date)),aiDate:blocked.has(p.aiDate)||dcCal15Suspended(p,p.aiDate)?'':p.aiDate};
+ return dcCal15PriorProposals(filtered).filter(r=>!blocked.has(r.date)&&!dcCal15Suspended(p,r.date));
+};
+Object.assign(window.PEI_TEST,{dc15NormalizeTerm,dcCal15TermDates,scheduleProposalRows});
+
+const dc15IdBeforeTermHelp=views.id;
+views.id=function(){return dc15IdBeforeTermHelp()+'<div class="notice"><strong>Semestre letivo:</strong> 2027/1 (também 20271 ou 271) significa 1º semestre, de fevereiro a junho. 2027/2 (20272 ou 272) significa 2º semestre, de agosto a dezembro.</div>';};

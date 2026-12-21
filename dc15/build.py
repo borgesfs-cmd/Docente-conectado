@@ -13,6 +13,16 @@ def inject(html,names):
 base=text(SRC/'index.html')
 # The assessment module must cite the applicable PPC, not the withdrawn 12/11 draft.
 revised = [
+    ("const item={id:uid(),q,caption:", "const scope=dcProof(e).sourceMode, itemId=scope==='bank'?e.items[q-1]?.id:'';if(scope==='bank'&&!itemId)throw Error('A prova não tem uma questão com esse número.');const item={id:uid(),q,scope,itemId,caption:"),
+    ("if(dcAssets(e).some(a=>!num.includes(a.q)))out.push('há imagem ou tabela sem número correspondente');",
+     "if(dcAssets(e).some(a=>!a.scope&&!num.includes(a.q)))out.push('há imagem ou tabela sem número correspondente');"),
+    ("const meta=[['Data',", "const meta=[['Semestre letivo',window.dc15FormatAcademicTerm?.(p.academicTerm)||''],['Data',"),
+    ("teacher?'Avaliação • versão docente':'Avaliação • versão do estudante'",
+     "teacher?'Avaliação • versão do professor':'Avaliação'"),
+    ("<div class=\"exam-version\">'+(teacher?'Versão docente':'Versão do estudante')+'</div>",
+     "'+(teacher?'<div class=\"exam-version\">Versão do professor</div>':'')+'"),
+    ("+dcWP(el.querySelector('.exam-version').textContent.toUpperCase(),{kind:'label',bold:true});",
+     "+(el.querySelector('.exam-version')?dcWP(el.querySelector('.exam-version').textContent.toUpperCase(),{kind:'label',bold:true}):'');"),
     ("ppc:{title:'Projeto Pedagógico do Curso de Psicologia (2026)',file:'PPC_Psicologia_Bacharelado_2026-11-12.docx',sections:'3.4.16 e 3.14'}",
      "ppc:{title:'Projeto Pedagógico do Curso de Psicologia (versão aplicável à turma)'}"),
     ("Arquivo fornecido: ${DC_GUIDANCE_SOURCES.ppc.file}. Seções 3.4.16 e 3.14.",
@@ -42,7 +52,7 @@ def plan(m):
     return m[1]+base64.b64encode(inner.encode()).decode()+m[3]
 html,n=re.subn(pattern,plan,base)
 if n!=1: raise ValueError('Esperado um único módulo de planos')
-html=inject(html,['model.js','bank.js','imports.js','questions-focus.js','dialog-viewport.js','references.js'])
+html=inject(html,['model.js','bank.js','imports.js','questions-focus.js','dialog-viewport.js','references.js','output-review.js'])
 shutil.copytree(SRC,OUT,dirs_exist_ok=True)
 (OUT/'index.html').write_text(html,encoding='utf-8')
 (OUT/'assets').mkdir(exist_ok=True)

@@ -187,3 +187,100 @@ test('PDI 2022–2026 aparece nos planos sem impor regras às avaliações',asyn
  assert.doesNotMatch(test.guide,/PDI 2022–2026/);
  assert.doesNotMatch(test.prompt,/PDI_2022_2026.pdf/);
 });
+test('saída editável: aluno sem rótulo, versão docente separada e bloqueio de pendências',async t=>{
+ const p=await start(t,true);
+ await p.evaluate(()=>{
+  const e=exam(),q=dcProof(e);
+  Object.assign(e,{title:'Avaliação fictícia',course:'Psicologia',discipline:'Disciplina fictícia',teacher:'Docente fictício',period:'A01',target:'10'});
+  Object.assign(q,{disciplineCode:'EX01',academicTerm:'2027/1',date:'2027-05-14',body:'Questão 1 (4 pontos)\nEnunciado original.\nA) A.\nB) B.\nResposta: B\n\nQuestão 2\nSegundo enunciado.',key:'MARCADOR DOCENTE',reviewed:true,totalChecked:true});
+ });
+ await p.getByRole('button',{name:'Importar prova para o modelo institucional'}).click();
+ await p.locator('#dcContinueHeader').click();
+ await p.getByRole('button',{name:'Conferir prova para o aluno'}).click();
+ assert.equal(await p.locator('[data-paper-docx="student"]').count(),0);
+ assert.match(await p.locator('#dcModalBody').innerText(),/Prova do aluno ainda não liberada/);
+ assert.match(await p.locator('#dcModalBody').innerText(),/questões numeradas sem valor/);
+ assert.doesNotMatch(await p.locator('#dcModalBody').innerText(),/Resposta: B/);
+ await p.getByRole('button',{name:'Corrigir questões'}).click();
+ assert(await p.locator('#paper_body').isVisible());
+ await p.locator('#paper_body').fill('Questão 1 (4 pontos)\nEnunciado revisado.\nA) A.\nB) B.\n\nQuestão 2 (6 pontos)\nSegundo enunciado revisado.');
+ await p.locator('[data-paper="reviewed"]').check();
+ await p.locator('[data-paper="totalChecked"]').check();
+ await p.getByRole('button',{name:'Conferir prova para o aluno'}).click();
+ const student=await p.locator('#dcModalBody article').innerText();
+ assert(!student.includes('Versão do estudante')&&!student.includes('Versão do aluno')&&!student.includes('MARCADOR DOCENTE'));
+ assert.match(student,/Enunciado revisado/);
+ await p.evaluate(()=>window.print=()=>{});await p.locator('[data-paper-print=student]').click();
+ assert.doesNotMatch(await p.locator('#dcPrint').textContent(),/versão do estudante|versão do aluno|MARCADOR DOCENTE/i);
+ const studentDoc=p.waitForEvent('download');await p.locator('[data-paper-docx="student"]').click();assert.equal((await studentDoc).suggestedFilename(),'Avaliacao_Estudante.docx');
+ await p.getByRole('button',{name:'Conferir versão do professor'}).click();
+ const teacher=await p.locator('#dcModalBody article').innerText();
+ assert.match(teacher,/Versão do professor/i);assert.match(teacher,/MARCADOR DOCENTE/);
+ const binaries=await p.evaluate(async()=>{
+   const e=exam(),r=dcProof(e);
+   const file=async t=>new TextDecoder().decode(await (await dcWordDocument(e,r,t)).arrayBuffer());
+   const stu=await file(false),doc=await file(true);return {stuLabel:/VERSÃO (?:DO ESTUDANTE|DO ALUNO|DO PROFESSOR)/i.test(stu),stuKey:stu.includes('MARCADOR DOCENTE'),docLabel:doc.includes('VERSÃO DO PROFESSOR'),docKey:doc.includes('MARCADOR DOCENTE')};
+ });
+ assert.deepEqual(binaries,{stuLabel:false,stuKey:false,docLabel:true,docKey:true});
+});
+test('revisão de saída permite editar questão do banco e retornar à prévia',async t=>{
+ const p=await start(t,true);
+ await p.evaluate(()=>{
+  const e=exam(),pr=dcProof(e),q=freshItem();
+  Object.assign(e,{discipline:'Disciplina fictícia',teacher:'Docente fictício',period:'A01',target:'2'});
+  Object.assign(pr,{sourceMode:'bank',disciplineCode:'EX02',academicTerm:'2027/1',date:'2027-05-14'});
+  Object.assign(q,{type:'Discursiva',stem:'Enunciado anterior',command:'Responda',competency:'Comparar',points:2,expected:'Resposta esperada',rubric:'Rubrica'});
+  e.items.push(q);
+ });
+ await p.getByRole('button',{name:'Importar prova para o modelo institucional'}).click();
+ await p.locator('#dcContinueHeader').click();
+ await p.getByRole('button',{name:'Conferir versão do professor'}).click();
+ await p.getByRole('button',{name:'Corrigir questões'}).click();
+ await p.getByRole('button',{name:'Editar questão 1'}).click();
+ await p.locator('#i_stem').fill('Enunciado corrigido a partir da saída');
+ await p.locator('[data-action=save-item]').click();
+ assert.match(await p.locator('#dcModalBody article').innerText(),/Enunciado corrigido a partir da saída/);
+});
+
+test('saída confere numeração contínua e limites do semestre letivo',async t=>{
+ const p=await start(t,true);
+ const got=await p.evaluate(()=>{
+  const e=exam(),q=dcProof(e);Object.assign(e,{discipline:'Disciplina fictícia',teacher:'Docente fictício',period:'A01',target:'10'});
+  Object.assign(q,{disciplineCode:'EX03',academicTerm:'2027/1',date:'2027-08-04',body:'Questão 01 (5 pontos)\nEnunciado um.\n\nQuestão 03 (5 pontos)\nEnunciado três.',reviewed:true,totalChecked:true});
+  const a=dcPaperIssues(e,q,false);
+  q.body='Questão 01 (5 pontos)\nUm.\n\nQuestão 01 (5 pontos)\nDois.';q.date='2027-07-01';const b=dcPaperIssues(e,q,false);
+  q.body='Questão 01 (5 pontos)\nUm.\n\nQuestão 02 (5 pontos)\nDois.';q.date='2027-08-04';q.academicTerm='2027/2';
+  return {a,b,ok:dcPaperIssues(e,q,false),terms:['271','20271','2027/1','272','20272','2027/2','2027/3'].map(DC_TEST.dc15NormalizeTerm),months:['2027-02-01','2027-06-30','2027-07-01','2027-08-01','2027-12-31','2027-01-31','2027-02-30'].map(DC_TEST.inferredSemester)};
+ });
+ assert.match(got.a.join(' '),/sem lacunas/);assert.match(got.a.join(' '),/2027\/2/);
+ assert.match(got.b.join(' '),/repetida/);assert.match(got.b.join(' '),/fevereiro e junho/);
+ assert.deepEqual(got.ok,[]);
+ assert.deepEqual(got.terms,['2027/1','2027/1','2027/1','2027/2','2027/2','2027/2','']);
+ assert.deepEqual(got.months,['2027/1','2027/1','','2027/2','2027/2','','']);
+});
+test('troca de semestre não mantém o calendário antigo e sugestão não marca avaliação em feriado',async t=>{
+ const p=await start(t),f=p.frames()[1];
+ await f.evaluate(()=>{create();const p=current();Object.assign(p,{semester:'2027/1',start:'2027-02-15',end:'2027-06-26',weekdays:[1],lessons:2,minutes:50});reviewAcademicCalendar();document.getElementById('calendarStartChoice').value='keep';applyAcademicCalendar();update('semester','272');reviewAcademicCalendar();});
+ const values=await f.locator('#calendarStartChoice option').evaluateAll(v=>v.map(x=>x.value));
+ assert(!values.includes('keep'));assert(values.some(v=>v.startsWith('2027-08-')));
+ await f.locator('#calendarStartChoice').selectOption(values.find(v=>v.startsWith('2027-08-')));
+ await f.getByRole('button',{name:'Confirmar e aplicar o calendário'}).click();
+ const got=await f.evaluate(()=>{
+  const p=current(),result=[p.start,p.end,calculateSchedule(p)[0].date,dcCal15Applied(p)];
+  Object.assign(p,{semester:'2027/1',start:'2027-02-15',end:'2027-06-26',content:'Conteúdo',schedule:[{date:'2027-03-25',manual:true,lessons:4,content:'Data manual'}],assessments:[{date:'2027-03-25',title:'Prova simulada',group:'N1',points:2}]});
+  return [result,scheduleProposalRows(p)];
+ });
+ assert.match(got[0][0],/^2027-08-/);assert.match(got[0][1],/^2027-12-/);assert.match(got[0][2],/^2027-08-/);assert.equal(got[0][3],true);assert.deepEqual(got[1],[]);
+});
+test('anexos seguem o identificador da questão do banco após mudança de posição',async t=>{
+ const p=await start(t,true);
+ const found=await p.evaluate(()=>{
+  const e=exam(),pr=dcProof(e);pr.sourceMode='bank';
+  const a=freshItem(),b=freshItem(),c=freshItem();
+  e.items=[a,b,c];e.paperAssets=[{id:'tab-001',q:2,scope:'bank',itemId:b.id,type:'table',caption:'Tabela de conferência fictícia',rows:[['A','B'],['1','2']]}];
+  const before=[dcAssetsFor(e,1).length,dcAssetsFor(e,2).length,dcAssetsFor(e,3).length];
+  e.items=[b,c];const after=[dcAssetsFor(e,1).length,dcAssetsFor(e,2).length];
+  e.items=[c];return {before,after,removed:dcPaperIssues(e,pr,false).some(x=>x.includes('questão removida'))};
+ });
+ assert.deepEqual(found,{before:[0,1,0],after:[1,0],removed:true});
+});
