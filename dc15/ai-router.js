@@ -26,12 +26,14 @@
  }
  window.dc15RunLocalModel=async(field,source,progress=()=>{},options={})=>{
   const excludeModels=Array.isArray(options?.excludeModels)?options.excludeModels:[];
+  let cloudFailure='';
   if(isHosted()&&consent()){
    try{return await cloud(field,source,progress,excludeModels);}
-   catch(error){progress('A nuvem gratuita falhou; tentando o modelo local…');}
+   catch(error){cloudFailure=String(error?.message||'serviço indisponível').slice(0,180);progress('A nuvem gratuita não respondeu: '+cloudFailure);}
   }
   if(excludeModels.includes('webllm-local'))throw Error('Não há outro modelo disponível nesta implantação. Use o prompt externo ou tente quando o roteador em nuvem estiver disponível.');
-  if(!confirm('Usar IA local? O navegador poderá baixar um modelo grande e executá-lo neste dispositivo. O texto não será enviado ao serviço de nuvem.'))throw Error('Geração cancelada. O prompt externo continua disponível.');
+  const localPrompt=(cloudFailure?'A geração em nuvem falhou: '+cloudFailure+'\n\n':'')+'Usar IA local? O navegador poderá baixar um modelo grande e executá-lo neste dispositivo. O texto não será enviado ao serviço de nuvem.';
+  if(!confirm(localPrompt))throw Error(cloudFailure?'A nuvem está indisponível: '+cloudFailure+'. Geração cancelada. O prompt externo continua disponível.':'Geração cancelada. O prompt externo continua disponível.');
   if(typeof local!=='function')throw Error('IA local não disponível nesta versão. Use o prompt externo.');
   const result=await local(field,source,progress);window.dc15LastAIModel='webllm-local';return result;
  };

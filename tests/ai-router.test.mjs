@@ -73,3 +73,20 @@ test('endpoint bloqueia métodos e não roda sem segredo configurado',async()=>{
   assert.match(payload.error,/ainda não está configurada/);
  }finally{if(old!==undefined)process.env.AI_GATEWAY_API_KEY=old;}
 });
+
+test('endpoint usa o token OIDC injetado pela Vercel sem exigir chave persistente',async()=>{
+ const headers={};let status=0,payload;let authHeader='';
+ const res={setHeader:(k,v)=>headers[k]=v,status(n){status=n;return this;},json(v){payload=v;return this;}};
+ const oldKey=process.env.AI_GATEWAY_API_KEY;const oldFetch=globalThis.fetch;
+ delete process.env.AI_GATEWAY_API_KEY;
+ globalThis.fetch=async(_url,options)=>{authHeader=options.headers.Authorization;return response(200,{choices:[{message:{content:'Rascunho por OIDC'}}]});};
+ try{
+  await handler({method:'POST',headers:{host:'docente-conectado.vercel.app','x-forwarded-proto':'https','x-vercel-oidc-token':'short-lived-vercel-token'},body:{field:'Questão para avaliação',source:'Situação didática fictícia.'}},res);
+  assert.equal(status,200);
+  assert.equal(payload.text,'Rascunho por OIDC');
+  assert.equal(authHeader,'Bearer short-lived-vercel-token');
+ }finally{
+  globalThis.fetch=oldFetch;
+  if(oldKey!==undefined)process.env.AI_GATEWAY_API_KEY=oldKey;
+ }
+});

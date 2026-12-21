@@ -106,7 +106,12 @@ export default async function handler(req, res) {
     return json(res, 204, {}, responseOrigin);
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'Use POST.' }, responseOrigin);
-  const key = process.env.AI_GATEWAY_API_KEY;
+  // Vercel Functions receive a short-lived OIDC token in this trusted header.
+  // Prefer a project API key when explicitly configured; otherwise use OIDC so
+  // production does not need a long-lived secret in project environment vars.
+  const oidcHeader = req.headers?.['x-vercel-oidc-token'];
+  const oidcToken = Array.isArray(oidcHeader) ? oidcHeader[0] : oidcHeader;
+  const key = process.env.AI_GATEWAY_API_KEY || (typeof oidcToken === 'string' ? oidcToken : '');
   if (!key) return json(res, 503, { error: 'Geração em nuvem ainda não está configurada.' }, responseOrigin);
   try {
     const result = await routeGeneration(req.body, key);
