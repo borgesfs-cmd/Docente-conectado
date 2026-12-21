@@ -4,6 +4,8 @@ const dc15Editable = {
  metodo:{label:'Metodologia',path:'method',draft:p=>methodologyDraft(p)},
  avaliacao:{label:'Concepção de avaliação',path:'evalIntro',draft:p=>'Informe como os objetivos serão avaliados, como os critérios serão apresentados e como o estudante receberá devolutiva. Preserve os instrumentos e as regras de pontuação já definidos.'},
  ativas:{label:'Apresentação das metodologias ativas',path:'activeIntro',draft:p=>'Proponha uma tarefa em que os estudantes usem os conteúdos selecionados para analisar um problema, argumentar e revisar a resposta com base em devolutiva.'},
+ aed:{label:'Orientações gerais das AED',path:'aedExtra',draft:p=>'Oriente o planejamento das AED a partir da carga horária oficial e das horas de encontros regulares calculadas no cronograma. Não invente datas, atividades ou carga horária; indique o saldo estimado e peça conferência docente.'},
+ apoio:{label:'Materiais de apoio',path:'support',draft:p=>'Sugira tipos de materiais de apoio relacionados à ementa. Não invente títulos, autores, links ou edições; deixe referências para conferência docente.'},
  cronograma:{label:'Observação do cronograma',path:'scheduleNotice',draft:p=>'Calendário e atividades serão conferidos com a turma. Ajustes de datas devem preservar a carga horária e observar as orientações institucionais.'},
 };
 function dc15ReviewPlan(p){
@@ -28,7 +30,7 @@ function dc15ReviewSuggestion(section){
  const p=current(),c=dc15Editable[section];if(!p||!c)return;
  const before=String(p[c.path]||'');dc15PlanReview={id:p.id,section,before,origin:'Orientação local, sem IA'};
  const draft=String(p.ementa||'').trim()?c.draft(p):'';
- openModal('Comparar e editar: '+c.label,'<p id="dc15_draft_source">Sugestão local editável. O original só muda quando você aplica a proposta.</p><div class="grid2"><div class="field"><label for="dc15_original">Texto atual</label><textarea id="dc15_original" readonly>'+esc(before)+'</textarea></div><div class="field"><label for="dc15_draft">Proposta editável</label><textarea id="dc15_draft" maxlength="20000">'+esc(draft)+'</textarea></div></div>'+(!draft?'<p>Inclua a ementa do SOL para obter uma sugestão com contexto.</p>':'')+'<div class="actions"><button type="button" class="primary" onclick="dc15ApplySuggestion()">Salvar e aplicar neste campo</button><button type="button" onclick="dc15LocalAI()" id="dc15_local_ai">Sugerir com IA</button><button type="button" onclick="document.getElementById(\'modal\').close()">Fechar sem alterar</button></div><p id="dc15_ai_status" role="status" aria-live="polite"></p>');
+ openModal('Comparar e editar: '+c.label,'<p id="dc15_draft_source">Sugestão local editável. O original só muda quando você aplica a proposta.</p><div class="field"><label for="dc15_ai_instruction">O que você quer completar, modificar, acrescentar ou desenvolver neste campo?</label><textarea id="dc15_ai_instruction" maxlength="1800" placeholder="Descreva o foco, o nível de detalhe e as condições da turma."></textarea></div><div class="grid2"><div class="field"><label for="dc15_original">Texto atual</label><textarea id="dc15_original" readonly>'+esc(before)+'</textarea></div><div class="field"><label for="dc15_draft">Proposta editável</label><textarea id="dc15_draft" maxlength="20000">'+esc(draft)+'</textarea></div></div>'+(!draft?'<p>Inclua a ementa do SOL para obter uma sugestão com contexto.</p>':'')+'<div class="actions"><button type="button" class="primary" onclick="dc15ApplySuggestion()">Salvar e aplicar neste campo</button><button type="button" onclick="dc15LocalAI()" id="dc15_local_ai">Sugerir com IA</button><button type="button" onclick="document.getElementById(\'modal\').close()">Fechar sem alterar</button></div><p id="dc15_ai_status" role="status" aria-live="polite"></p>');
 }
 function dc15ApplySuggestion(){
  const p=current(),d=dc15PlanReview,c=d&&dc15Editable[d.section],v=document.getElementById('dc15_draft')?.value.trim();
@@ -39,14 +41,15 @@ function dc15ApplySuggestion(){
  p.finalReviewed=false;p.updated=new Date().toISOString();persist();document.getElementById('modal').close();render();toast('Campo atualizado após sua revisão.');
 }
 async function dc15LocalAI(){
- const p=current(),d=dc15PlanReview,c=d&&dc15Editable[d.section],status=document.getElementById('dc15_ai_status'),b=document.getElementById('dc15_local_ai');
+ const p=current(),d=dc15PlanReview,c=d&&dc15Editable[d.section],status=document.getElementById('dc15_ai_status'),b=document.getElementById('dc15_local_ai'),instruction=String(document.getElementById('dc15_ai_instruction')?.value||'').trim();
  if(!c||!p||!status||!b||!String(p.ementa||'').trim()){toast('Inclua a ementa antes de testar IA local.');return;}
+ if(!instruction){status.textContent='Descreva o que quer completar, modificar, acrescentar ou desenvolver neste campo.';document.getElementById('dc15_ai_instruction')?.focus();return;}
  const alternate=b.dataset.dc15Alternate==='true';
  if(alternate&&!confirm('A proposta atual, inclusive suas edições, será substituída somente se a nova geração terminar. Tentar outro modelo?'))return;
   b.disabled=true;status.textContent='Preparando a sugestão automática…';
  try{
   const run=window.parent?.dc15RunLocalModel;if(typeof run!=='function')throw Error('Instalação do módulo de IA não disponível neste arquivo. Abra a edição web completa.');
-  const source=['Disciplina: '+String(p.name||'').slice(0,120),'Período: '+String(p.period||'').slice(0,50),'Ementa: '+String(p.ementa||'').slice(0,850),'Objetivo geral: '+String(p.general||'').slice(0,450),'Objetivos específicos: '+String(p.specific||'').slice(0,650),'Conteúdo: '+String(p.content||'').slice(0,700),'Competências: '+JSON.stringify(p.competencies||[]).slice(0,450),'Metodologia: '+String(p.method||'').slice(0,450),'Avaliações: '+p.assessments.map(a=>[a.group,a.title,a.points].join(' / ')).join('; ').slice(0,400),'Campo solicitado: '+c.label].join('\n');
+  const source=['Disciplina: '+String(p.name||'').slice(0,120),'Período: '+String(p.period||'').slice(0,50),'Ementa: '+String(p.ementa||'').slice(0,850),'Objetivo geral: '+String(p.general||'').slice(0,450),'Objetivos específicos: '+String(p.specific||'').slice(0,650),'Conteúdo: '+String(p.content||'').slice(0,700),'Competências: '+JSON.stringify(p.competencies||[]).slice(0,450),'Metodologia: '+String(p.method||'').slice(0,450),'Avaliações: '+p.assessments.map(a=>[a.group,a.title,a.points].join(' / ')).join('; ').slice(0,400),'Campo solicitado: '+c.label,'Instrução específica do professor: '+instruction].join('\n');
   const excludeModels=alternate&&window.parent?.dc15LastAIModel?[window.parent.dc15LastAIModel]:[];
   const output=await run(c.label,source,(s)=>{if(status.isConnected)status.textContent=s;},{excludeModels});
   if(!status.isConnected||current()?.id!==d.id||dc15PlanReview!==d)return;
@@ -74,7 +77,7 @@ if(typeof dc15ReviewObjectivesBeforeSave==='function')window.dcReviewObjectives=
  const save=body.querySelector('button[onclick*="dcApplyGoalSuggestions"]');
  if(save)save.textContent='Salvar alterações nos objetivos';
  const first=body.querySelector('.simple-objective');
- if(first){const tools=document.createElement('div');tools.className='actions dc15-objective-ai';tools.innerHTML='<button type="button" class="primary" id="dc15ObjectiveAIButton" onclick="dc15GenerateObjectiveAI()">Sugerir objetivo com IA</button><span id="dc15ObjectiveAIStatus" role="status" aria-live="polite"></span>';first.before(tools);}
+ if(first){const tools=document.createElement('div');tools.className='dc15-objective-ai';tools.innerHTML='<label for="dc15ObjectiveAIInstruction">O que você quer completar, modificar, acrescentar ou desenvolver nos objetivos?</label><textarea id="dc15ObjectiveAIInstruction" maxlength="1800" placeholder="Informe o foco e o que a IA deve preservar ou desenvolver."></textarea><div class="actions"><button type="button" class="primary" id="dc15ObjectiveAIButton" onclick="dc15GenerateObjectiveAI()">Sugerir objetivo com IA</button><span id="dc15ObjectiveAIStatus" role="status" aria-live="polite"></span></div>';first.before(tools);}
  return result;
 };
 async function dc15GenerateObjectiveAI(){
@@ -84,7 +87,8 @@ async function dc15GenerateObjectiveAI(){
  if(alternate&&area.value.trim()&&!confirm('A sugestão e as edições atuais serão preservadas se a nova geração falhar. Gerar alternativa?'))return;
  const run=window.parent?.dc15RunLocalModel;if(typeof run!=='function'){status.textContent='O serviço de IA não está disponível nesta versão.';return;}
  const field=d.kind==='generalObjectives'?'Objetivo geral':'Objetivo específico';
- const source=['Disciplina: '+String(p.name||'').slice(0,120),'Período: '+String(p.period||'').slice(0,50),'Ementa: '+String(p.ementa||'').slice(0,1000),'Conteúdo programático: '+String(p.content||'').slice(0,800),'Competências: '+JSON.stringify(p.competencies||[]).slice(0,500),'Objetivos gerais atuais: '+(p.generalObjectives||[]).map(goalText).join(' | ').slice(0,500),'Objetivos específicos atuais: '+(p.specificObjectives||[]).map(goalText).join(' | ').slice(0,500),'Tipo solicitado: '+field,'Instrução: escreva exatamente um objetivo, em uma única frase, sem título, numeração, explicação ou citação. Use ação observável e não invente norma ou conteúdo.'].join('\n');
+ const instruction=String(document.getElementById('dc15ObjectiveAIInstruction')?.value||'').trim();if(!instruction){status.textContent='Descreva o que deseja mudar, acrescentar ou desenvolver nos objetivos.';document.getElementById('dc15ObjectiveAIInstruction')?.focus();return;}
+ const source=['Disciplina: '+String(p.name||'').slice(0,120),'Período: '+String(p.period||'').slice(0,50),'Ementa: '+String(p.ementa||'').slice(0,1000),'Conteúdo programático: '+String(p.content||'').slice(0,800),'Competências: '+JSON.stringify(p.competencies||[]).slice(0,500),'Objetivos gerais atuais: '+(p.generalObjectives||[]).map(goalText).join(' | ').slice(0,500),'Objetivos específicos atuais: '+(p.specificObjectives||[]).map(goalText).join(' | ').slice(0,500),'Tipo solicitado: '+field,'Instrução do professor: '+instruction,'Restrição: escreva exatamente um objetivo, em uma única frase, sem título, numeração, explicação ou citação. Use ação observável e não invente norma ou conteúdo.'].join('\n');
  const planId=p.id,signature=d.base;button.disabled=true;status.textContent=alternate?'Gerando alternativa…':'Gerando proposta com IA…';
  try{
   const excludeModels=alternate&&window.parent?.dc15LastAIModel?[window.parent.dc15LastAIModel]:[];
@@ -97,6 +101,9 @@ async function dc15GenerateObjectiveAI(){
 }
 window.dc15GenerateObjectiveAI=dc15GenerateObjectiveAI;
 document.addEventListener('change',event=>{if(event.target?.matches?.('[data-path]'))persist();});
+const dc15AedEstimateBase=views.aed;
+function dc15AedEstimate(p){if(p.extension)return '<div class="notice dc15-aed-estimate"><strong>Verificação da carga de extensão</strong><br>Para disciplina extensionista, confira a carga horária no plano de extensão e na matriz aplicável. Esta estimativa de AED não substitui o registro e os critérios do plano extensionista.</div>';const target=Number(p.targetHours)||0,minutes=Number(p.minutes)||0,lessons=Number(p.lessons)||0,per=minutes*lessons/60,scheduled=(p.schedule||[]).reduce((sum,r)=>sum+Number(r.lessons||0)*minutes/60,0);let msg;if(!target||!per)msg='Informe a carga horária oficial e a duração dos encontros na Identificação.';else if(!(p.schedule||[]).length)msg='Gere o cronograma com o calendário acadêmico para estimar os encontros regulares que cabem no semestre.';else{const missing=Math.max(0,target-scheduled),n=Math.ceil(missing/per-1e-9);msg='Carga oficial: '+fmt(target)+'h. Encontros regulares no cronograma: '+fmt(scheduled)+'h. Saldo estimado para AED: '+fmt(missing)+'h, equivalente a aproximadamente '+n+' encontro(s) de '+fmt(per)+'h.'+(n?' Planeje atividades cuja duração total corresponda ao saldo, evitando dupla contagem.':' O cronograma alcança a carga horária informada; confira se existem componentes externos sem dupla contagem.');}return '<div class="notice dc15-aed-estimate"><strong>Estimativa de AED pelo cronograma e calendário acadêmico</strong><br>'+esc(msg)+'<br><small>Estimativa indicativa: confirme carga oficial, duração dos encontros e atividades previstas para a disciplina.</small></div>';}
+views.aed=()=>dc15AedEstimateBase()+'<div class="dc15-aed-estimate-wrap">'+dc15AedEstimate(current())+'</div>';
 const dc15IdReview=views.id;
 views.id=()=>dc15IdReview()+'<div class="actions"><button type="button" onclick="dc15OpenPlanReview()">Revisar plano por seção</button></div>';
 Object.assign(window.PEI_TEST,{dc15ReviewPlan});
