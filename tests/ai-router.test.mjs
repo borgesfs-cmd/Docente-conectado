@@ -25,6 +25,19 @@ test('roteador troca de modelo após 429 e retorna o modelo que respondeu',async
  assert.deepEqual(seen,dc15AIModels.slice(0,2));
 });
 
+test('alternativa exclui o modelo anterior e começa por outro modelo gratuito',async()=>{
+ const seen=[];const fakeFetch=async(_url,options)=>{const model=JSON.parse(options.body).model;seen.push(model);return response(200,{choices:[{message:{content:'Outra proposta'}}]});};
+ const result=await routeGeneration({field:'Metodologia',source:'Plano fictício.',excludeModels:[dc15AIModels[0]]},'server-secret',fakeFetch);
+ assert.equal(result.model,dc15AIModels[1]);
+ assert.deepEqual(seen,[dc15AIModels[1]]);
+});
+
+test('alternativa não repete modelos quando todos já foram tentados',async()=>{
+ let calls=0;const fakeFetch=async()=>{calls++;return response(200,{choices:[{message:{content:'Não deveria ser chamada'}}]});};
+ await assert.rejects(routeGeneration({field:'Metodologia',source:'Plano fictício.',excludeModels:dc15AIModels},'server-secret',fakeFetch),e=>e.status===409);
+ assert.equal(calls,0);
+});
+
 test('roteador limita tarefa e tamanho de contexto sem chamar o provedor',async()=>{
  let called=false;const fakeFetch=async()=>{called=true;return response(200,{choices:[]});};
  await assert.rejects(routeGeneration({field:'Campo desconhecido',source:'x'},'server-secret',fakeFetch),/Campo não permitido/);

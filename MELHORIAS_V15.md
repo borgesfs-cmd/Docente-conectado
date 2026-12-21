@@ -45,7 +45,8 @@ A versão docente pode incluir análise pedagógica da avaliação e de cada que
 
 - O novo endpoint `/api/ai/generate` encaminha solicitações de plano (conteúdo/metodologia) e questão para uma lista fixa de três modelos gratuitos no Vercel AI Gateway. Se um modelo falhar ou atingir limite, tenta o próximo. Não há fallback para modelo pago.
 - O sistema pede autorização para enviar o contexto à nuvem uma vez por navegador. Se a nuvem falhar, não estiver configurada ou não for autorizada, tenta a IA local; se ela não estiver disponível, o prompt externo continua como alternativa.
+- Depois de cada resposta, o professor pode pedir uma alternativa. O roteador exclui o modelo da resposta anterior e tenta outro; a interface confirma antes de substituir um rascunho editado e mantém o texto atual se não houver alternativa.
 - A chave `AI_GATEWAY_API_KEY` só pode existir nas variáveis de ambiente server-side da implantação. Nunca inserir chave no HTML, no GitHub ou pedir credenciais aos professores.
 - O ambiente de desenvolvimento não contém a chave do Gateway. O endpoint retorna 503 e o uso segue para o modelo local. A geração em nuvem fica inativa até que o administrador da implantação configure a credencial.
 - Modelos gratuitos podem ter cota, disponibilidade e política de retenção variáveis. Não enviar dados pessoais nem conteúdo sigiloso de avaliação. Todo rascunho continua sujeito à revisão docente.
-- Testes permanentes do endpoint estão em `tests/ai-router.test.mjs` e cobrem lista gratuita fixa, troca após 429, validação de campos/limites, indisponibilidade completa e endpoint sem segredo. Eles não fazem chamadas reais a provedores.
+- Testes permanentes do endpoint estão em `tests/ai-router.test.mjs` e cobrem lista gratuita fixa, troca após 429, alternativa com modelo diferente, validação de campos/limites, indisponibilidade completa e endpoint sem segredo. Eles não fazem chamadas reais a provedores.

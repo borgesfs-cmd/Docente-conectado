@@ -41,16 +41,21 @@ function dc15ApplySuggestion(){
 async function dc15LocalAI(){
  const p=current(),d=dc15PlanReview,c=d&&dc15Editable[d.section],status=document.getElementById('dc15_ai_status'),b=document.getElementById('dc15_local_ai');
  if(!c||!p||!status||!b||!String(p.ementa||'').trim()){toast('Inclua a ementa antes de testar IA local.');return;}
+ const alternate=b.dataset.dc15Alternate==='true';
+ if(alternate&&!confirm('A proposta atual, inclusive suas edições, será substituída somente se a nova geração terminar. Tentar outro modelo?'))return;
   b.disabled=true;status.textContent='Preparando a sugestão automática…';
  try{
   const run=window.parent?.dc15RunLocalModel;if(typeof run!=='function')throw Error('Instalação do módulo de IA não disponível neste arquivo. Abra a edição web completa.');
   const source=[p.ementa,p.general,p.specific,p.content].map(x=>String(x||'').slice(0,420)).join('\n---\n');
-  const output=await run(c.label,source,(s)=>{if(status.isConnected)status.textContent=s;});
+  const excludeModels=alternate&&window.parent?.dc15LastAIModel?[window.parent.dc15LastAIModel]:[];
+  const output=await run(c.label,source,(s)=>{if(status.isConnected)status.textContent=s;},{excludeModels});
   if(!status.isConnected||current()?.id!==d.id||dc15PlanReview!==d)return;
   document.getElementById('dc15_draft').value=output;
-  document.getElementById('dc15_draft_source').textContent='Rascunho de IA automática/local. Verifique e edite antes de aplicar.';
+  const model=window.parent?.dc15LastAIModel||'modelo automático';
+  document.getElementById('dc15_draft_source').textContent='Rascunho de '+model+'. Verifique e edite antes de aplicar.';
+  b.dataset.dc15Alternate='true';b.textContent='Gerar alternativa com outro modelo';
   status.textContent='Proposta pronta para revisão. Nada foi aplicado.';
- }catch(e){if(status.isConnected)status.textContent='IA automática indisponível: '+String(e.message||'erro').slice(0,170)+'. A sugestão local sem IA continua disponível.';}
+ }catch(e){if(status.isConnected)status.textContent=(alternate?'Alternativa indisponível: ':'IA automática indisponível: ')+String(e.message||'erro').slice(0,170)+'. O texto atual foi preservado; a sugestão local sem IA continua disponível.';}
  finally{b.disabled=false;}
 }
 for(const name of Object.keys(dc15Editable)){

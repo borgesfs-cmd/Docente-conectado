@@ -55,13 +55,16 @@
   if(!String(e.content||'').trim()){status.textContent='Informe os conteúdos trabalhados na etapa Contexto antes de gerar.';$('e_content')?.focus();return;}
   const {type,points,source}=localSource(e),examId=e.id,visuals=visualState(e);
   const request='Crie exatamente uma questão do tipo '+type+'. Pontuação: '+points+'. Use o conteúdo, a competência e o nível indicados. Responda somente no JSON do formato solicitado pelo sistema. Não crie imagem binária: se houver material visual, descreva somente a tabela, os dados ou a instrução visual nos campos existentes.\n'+source+'\nNecessidade visual: '+(Object.keys(visualNames).filter(k=>visuals[k]).map(k=>visualNames[k]).join(', ')||'nenhuma');
-  button.disabled=true;status.textContent='Preparando a sugestão automática…';
+  const alternate=button.dataset.dc15Alternate==='true';
+  if(alternate&&field.value.trim()&&!confirm('O rascunho atual, inclusive suas edições, será substituído somente se a nova geração terminar. Tentar outro modelo?'))return;
+  button.disabled=true;status.textContent=alternate?'Tentando outro modelo…':'Preparando a sugestão automática…';
   try{
    const run=window.dc15RunLocalModel;if(typeof run!=='function')throw Error('IA local não disponível nesta versão.');
-   const output=await run('Questão para avaliação',request,s=>{if(status.isConnected)status.textContent=s;});
+   const excludeModels=alternate&&window.dc15LastAIModel?[window.dc15LastAIModel]:[];
+   const output=await run('Questão para avaliação',request,s=>{if(status.isConnected)status.textContent=s;},{excludeModels});
    if(!status.isConnected||exam()?.id!==examId)return;
-   field.value=output;result.hidden=false;status.textContent='Rascunho pronto. Confira, edite e valide antes de acrescentar.';
-  }catch(err){if(status.isConnected)status.textContent='IA local indisponível: '+String(err?.message||'erro').slice(0,180)+'. O prompt externo continua disponível.';}
+   field.value=output;result.hidden=false;button.dataset.dc15Alternate='true';button.textContent='Gerar alternativa com outro modelo';status.textContent='Rascunho de '+(window.dc15LastAIModel||'modelo automático')+'. Confira, edite e valide antes de acrescentar.';
+  }catch(err){if(status.isConnected)status.textContent=(alternate?'Alternativa indisponível: ':'IA automática indisponível: ')+String(err?.message||'erro').slice(0,180)+'. O rascunho atual foi preservado; o prompt externo continua disponível.';}
   finally{button.disabled=false;}
  }
  function addLocalQuestion(){

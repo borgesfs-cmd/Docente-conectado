@@ -70,3 +70,8 @@ O prompt pode solicitar gráficos, tabelas, imagens ou charges, indicando quest�
 Em implantação compatível com Vercel, o endpoint `api/ai/generate.js` encaminha sugestões de conteúdo/metodologia e rascunhos de questão a uma lista fixa de modelos gratuitos do AI Gateway. Após erro de cota, indisponibilidade ou tempo limite, tenta o próximo; o código não inclui fallback para modelos pagos. O sistema solicita autorização uma vez por navegador antes do envio à nuvem. Se a nuvem não estiver configurada, não for autorizada ou falhar, tenta WebLLM local. Sem WebGPU/modelo local, o prompt copiável continua disponível.
 
 A chave fica em variável de ambiente server-side. Ela não deve ser incluída no HTML, GitHub ou arquivos do projeto. A geração em nuvem depende de uma chave administrativa na implantação. A lista de modelos e a tarifa devem ser revistas antes de cada alteração; preços e termos de retenção podem mudar. O professor não configura provedor nem escolhe modelo.
+
+
+### Alternativa com outro modelo
+
+Depois de cada resposta automática, o professor pode solicitar uma alternativa. O sistema informa o modelo da resposta anterior e pede confirmação antes de substituir texto editado. O endpoint exclui o modelo anterior e tenta outro modelo gratuito. Se nenhum outro estiver disponível, retorna uma mensagem e preserva o rascunho atual. Quando o cloud router não estiver ativo e a primeira resposta for local, não há segundo modelo local configurado; o sistema informa essa limitação e mantém o prompt externo disponível.

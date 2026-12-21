@@ -327,9 +327,9 @@ test('elaboração por IA local e prompt incluem recursos visuais solicitados',a
  const got=await p.evaluate(()=>{
   const e=exam();e.content='Interpretação de dados fictícios';e.questionVisuals={chart:true,table:true,image:false,charge:true,details:'Criar uma tabela comparativa e uma charge curta.'};
   const view=qpPrepareView(e),prompt=qpBuildPrompt(e),rows=DC_TEST.dc15ChartRows('Grupo A; 2\nGrupo B; 5');
-  return {local:view.includes('Geração automática de rascunho'),prompt:view.includes('Gerar prompt'),visual:view.includes('Wikimedia Commons'),promptText:prompt.includes('MATERIAIS VISUAIS SOLICITADOS PELO PROFESSOR')&&prompt.includes('uma tabela comparativa e uma charge curta'),rows,svg:DC_TEST.dc15ChartSvg('Dados de teste','bar',rows)};
+  return {local:view.includes('Geração automática de rascunho'),alternate:view.includes('Gerar rascunho automaticamente'),prompt:view.includes('Gerar prompt'),visual:view.includes('Wikimedia Commons'),promptText:prompt.includes('MATERIAIS VISUAIS SOLICITADOS PELO PROFESSOR')&&prompt.includes('uma tabela comparativa e uma charge curta'),rows,svg:DC_TEST.dc15ChartSvg('Dados de teste','bar',rows)};
  });
- assert(got.local&&got.visual&&got.promptText);assert.equal(got.rows.length,2);assert.match(got.svg,/<svg/);assert.match(got.svg,/Grupo A/);
+ assert(got.local&&got.alternate&&got.visual&&got.promptText);assert.equal(got.rows.length,2);assert.match(got.svg,/<svg/);assert.match(got.svg,/Grupo A/);
 });
 
 test('gráfico nativo exige dados reais do professor e limita faixas inválidas',async t=>{

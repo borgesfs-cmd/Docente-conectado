@@ -73,8 +73,11 @@ async function callModel(model, field, source, isQuestion, apiKey, fetchImpl) {
 export async function routeGeneration(body, apiKey, fetchImpl = fetch) {
   if (!apiKey) throw Object.assign(new Error('Roteador ainda não configurado.'), { status: 503 });
   const { field, source, isQuestion } = sourceText(body);
+  const excluded = new Set(Array.isArray(body.excludeModels) ? body.excludeModels.filter(x => MODELS.includes(x)) : []);
+  const candidates = MODELS.filter(model => !excluded.has(model));
+  if (!candidates.length) throw Object.assign(new Error('Não há outro modelo gratuito disponível para esta resposta.'), { status: 409 });
   const failures = [];
-  for (const model of MODELS) {
+  for (const model of candidates) {
     try { return await callModel(model, field, source, isQuestion, apiKey, fetchImpl); }
     catch (error) {
       failures.push(error);
@@ -105,7 +108,7 @@ export default async function handler(req, res) {
     const result = await routeGeneration(req.body, key);
     return json(res, 200, result, responseOrigin);
   } catch (error) {
-    const status = error.status === 400 ? 400 : error.status === 503 ? 503 : 502;
+    const status = [400, 409, 503].includes(error.status) ? error.status : 502;
     return json(res, status, { error: error.message || 'Não foi possível gerar a proposta.' }, responseOrigin);
   }
 }
