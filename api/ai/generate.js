@@ -84,13 +84,16 @@ export async function routeGeneration(body, apiKey, fetchImpl = fetch) {
   for (const model of candidates) {
     try { return await callModel(model, field, source, isQuestion, apiKey, fetchImpl); }
     catch (error) {
-      failures.push(error);
       const status = Number(error?.status || 0);
+      failures.push({ model, status, name: String(error?.name || 'Error').slice(0, 40) });
+      // Never log the prompt, response body, credentials, or user content.
+      console.warn('[dc15-ai-router] model failed', { model, status, name: String(error?.name || 'Error').slice(0, 40) });
       if (status && status < 500 && status !== 408 && status !== 429) break;
     }
   }
   const last = failures.at(-1);
-  throw Object.assign(new Error('Os modelos gratuitos estão indisponíveis no momento.'), { status: 503, cause: last });
+  const reason = last?.status ? `HTTP ${last.status}` : 'falha de rede ou tempo limite';
+  throw Object.assign(new Error(`Modelos gratuitos indisponíveis (${reason}).`), { status: 503, cause: last });
 }
 
 export default async function handler(req, res) {
