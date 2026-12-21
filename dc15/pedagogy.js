@@ -58,6 +58,19 @@ async function dc15LocalAI(){
  }catch(e){if(status.isConnected)status.textContent=(alternate?'Alternativa indisponível: ':'IA automática indisponível: ')+String(e.message||'erro').slice(0,170)+'. O texto atual foi preservado; a sugestão local sem IA continua disponível.';}
  finally{b.disabled=false;}
 }
+// Editing a proposed objective should also mark it for saving, and the final action must say so plainly.
+const dc15ReviewObjectivesBeforeSave=window.dcReviewObjectives;
+if(typeof dc15ReviewObjectivesBeforeSave==='function')window.dcReviewObjectives=function(...args){
+ const result=dc15ReviewObjectivesBeforeSave(...args),body=document.getElementById('modalBody');
+ if(!body)return result;
+ body.querySelectorAll('[id^="dc_goal_text_"]').forEach(input=>input.addEventListener('input',()=>{
+  const checkbox=document.getElementById(input.id.replace('dc_goal_text_','dc_goal_use_'));
+  if(checkbox)checkbox.checked=true;
+ }));
+ const save=body.querySelector('button[onclick*="dcApplyGoalSuggestions"]');
+ if(save)save.textContent='Salvar alterações nos objetivos';
+ return result;
+};
 for(const name of Object.keys(dc15Editable)){
  const base=views[name];if(!base)continue;
  views[name]=()=>base()+'<div class="actions"><button type="button" onclick="dc15ReviewSuggestion(\''+name+'\')">Comparar e editar sugestão</button></div>';
