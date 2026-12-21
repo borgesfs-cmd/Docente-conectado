@@ -28,7 +28,7 @@ function dc15ReviewSuggestion(section){
  const p=current(),c=dc15Editable[section];if(!p||!c)return;
  const before=String(p[c.path]||'');dc15PlanReview={id:p.id,section,before,origin:'Orientação local, sem IA'};
  const draft=String(p.ementa||'').trim()?c.draft(p):'';
- openModal('Comparar e editar: '+c.label,'<p id="dc15_draft_source">Orientação local, sem IA. O original não muda até você confirmar.</p><div class="grid2"><div class="field"><label for="dc15_original">Texto atual</label><textarea id="dc15_original" readonly>'+esc(before)+'</textarea></div><div class="field"><label for="dc15_draft">Proposta editável</label><textarea id="dc15_draft" maxlength="20000">'+esc(draft)+'</textarea></div></div>'+(!draft?'<p>Inclua a ementa do SOL para obter uma sugestão com contexto.</p>':'')+'<div class="actions"><button type="button" class="primary" onclick="dc15ApplySuggestion()">Aplicar somente este campo</button>'+(['conteudo','metodo'].includes(section)?'<button type="button" onclick="dc15LocalAI()" id="dc15_local_ai">Gerar sugestão automaticamente</button>':'')+'<button type="button" onclick="document.getElementById(\'modal\').close()">Fechar sem alterar</button></div><p id="dc15_ai_status" role="status"></p>');
+ openModal('Comparar e editar: '+c.label,'<p id="dc15_draft_source">Sugestão local editável. O original só muda quando você aplica a proposta.</p><div class="grid2"><div class="field"><label for="dc15_original">Texto atual</label><textarea id="dc15_original" readonly>'+esc(before)+'</textarea></div><div class="field"><label for="dc15_draft">Proposta editável</label><textarea id="dc15_draft" maxlength="20000">'+esc(draft)+'</textarea></div></div>'+(!draft?'<p>Inclua a ementa do SOL para obter uma sugestão com contexto.</p>':'')+'<div class="actions"><button type="button" class="primary" onclick="dc15ApplySuggestion()">Salvar e aplicar neste campo</button><button type="button" onclick="dc15LocalAI()" id="dc15_local_ai">Sugerir com IA</button><button type="button" onclick="document.getElementById(\'modal\').close()">Fechar sem alterar</button></div><p id="dc15_ai_status" role="status" aria-live="polite"></p>');
 }
 function dc15ApplySuggestion(){
  const p=current(),d=dc15PlanReview,c=d&&dc15Editable[d.section],v=document.getElementById('dc15_draft')?.value.trim();
@@ -46,7 +46,7 @@ async function dc15LocalAI(){
   b.disabled=true;status.textContent='Preparando a sugestão automática…';
  try{
   const run=window.parent?.dc15RunLocalModel;if(typeof run!=='function')throw Error('Instalação do módulo de IA não disponível neste arquivo. Abra a edição web completa.');
-  const source=[p.ementa,p.general,p.specific,p.content].map(x=>String(x||'').slice(0,420)).join('\n---\n');
+  const source=['Disciplina: '+String(p.name||'').slice(0,120),'Período: '+String(p.period||'').slice(0,50),'Ementa: '+String(p.ementa||'').slice(0,850),'Objetivo geral: '+String(p.general||'').slice(0,450),'Objetivos específicos: '+String(p.specific||'').slice(0,650),'Conteúdo: '+String(p.content||'').slice(0,700),'Competências: '+JSON.stringify(p.competencies||[]).slice(0,450),'Metodologia: '+String(p.method||'').slice(0,450),'Avaliações: '+p.assessments.map(a=>[a.group,a.title,a.points].join(' / ')).join('; ').slice(0,400),'Campo solicitado: '+c.label].join('\n');
   const excludeModels=alternate&&window.parent?.dc15LastAIModel?[window.parent.dc15LastAIModel]:[];
   const output=await run(c.label,source,(s)=>{if(status.isConnected)status.textContent=s;},{excludeModels});
   if(!status.isConnected||current()?.id!==d.id||dc15PlanReview!==d)return;
@@ -57,6 +57,10 @@ async function dc15LocalAI(){
   status.textContent='Proposta pronta para revisão. Nada foi aplicado.';
  }catch(e){if(status.isConnected)status.textContent=(alternate?'Alternativa indisponível: ':'IA automática indisponível: ')+String(e.message||'erro').slice(0,170)+'. O texto atual foi preservado; a sugestão local sem IA continua disponível.';}
  finally{b.disabled=false;}
+}
+for(const name of Object.keys(dc15Editable)){
+ const base=views[name];if(!base)continue;
+ views[name]=()=>base()+'<div class="actions"><button type="button" onclick="dc15ReviewSuggestion(\''+name+'\')">Comparar e editar sugestão</button></div>';
 }
 // Editing a proposed objective should also mark it for saving, and the final action must say so plainly.
 const dc15ReviewObjectivesBeforeSave=window.dcReviewObjectives;
@@ -69,12 +73,30 @@ if(typeof dc15ReviewObjectivesBeforeSave==='function')window.dcReviewObjectives=
  }));
  const save=body.querySelector('button[onclick*="dcApplyGoalSuggestions"]');
  if(save)save.textContent='Salvar alterações nos objetivos';
+ const first=body.querySelector('.simple-objective');
+ if(first){const tools=document.createElement('div');tools.className='actions dc15-objective-ai';tools.innerHTML='<button type="button" class="primary" id="dc15ObjectiveAIButton" onclick="dc15GenerateObjectiveAI()">Sugerir objetivo com IA</button><span id="dc15ObjectiveAIStatus" role="status" aria-live="polite"></span>';first.before(tools);}
  return result;
 };
-for(const name of Object.keys(dc15Editable)){
- const base=views[name];if(!base)continue;
- views[name]=()=>base()+'<div class="actions"><button type="button" onclick="dc15ReviewSuggestion(\''+name+'\')">Comparar e editar sugestão</button></div>';
+async function dc15GenerateObjectiveAI(){
+ const d=dcGoalSuggestion,button=document.getElementById('dc15ObjectiveAIButton'),status=document.getElementById('dc15ObjectiveAIStatus'),area=document.getElementById('dc_goal_text_0'),use=document.getElementById('dc_goal_use_0'),p=current();
+ if(!d||!button||!status||!area||!use||!p||p.id!==d.id)return;
+ const alternate=button.dataset.dc15Alternate==='true';
+ if(alternate&&area.value.trim()&&!confirm('A sugestão e as edições atuais serão preservadas se a nova geração falhar. Gerar alternativa?'))return;
+ const run=window.parent?.dc15RunLocalModel;if(typeof run!=='function'){status.textContent='O serviço de IA não está disponível nesta versão.';return;}
+ const field=d.kind==='generalObjectives'?'Objetivo geral':'Objetivo específico';
+ const source=['Disciplina: '+String(p.name||'').slice(0,120),'Período: '+String(p.period||'').slice(0,50),'Ementa: '+String(p.ementa||'').slice(0,1000),'Conteúdo programático: '+String(p.content||'').slice(0,800),'Competências: '+JSON.stringify(p.competencies||[]).slice(0,500),'Objetivos gerais atuais: '+(p.generalObjectives||[]).map(goalText).join(' | ').slice(0,500),'Objetivos específicos atuais: '+(p.specificObjectives||[]).map(goalText).join(' | ').slice(0,500),'Tipo solicitado: '+field,'Instrução: escreva exatamente um objetivo, em uma única frase, sem título, numeração, explicação ou citação. Use ação observável e não invente norma ou conteúdo.'].join('\n');
+ const planId=p.id,signature=d.base;button.disabled=true;status.textContent=alternate?'Gerando alternativa…':'Gerando proposta com IA…';
+ try{
+  const excludeModels=alternate&&window.parent?.dc15LastAIModel?[window.parent.dc15LastAIModel]:[];
+  const output=String(await run(field,source,s=>{if(status.isConnected)status.textContent=s;},{excludeModels})).trim();
+  if(!status.isConnected||current()?.id!==planId||dcGoalSuggestion!==d||JSON.stringify(current()[d.kind])!==signature)throw Error('O plano mudou durante a geração. Abra novamente as sugestões.');
+  if(!output)throw Error('O modelo retornou uma proposta vazia.');
+  area.value=output;use.checked=true;button.dataset.dc15Alternate='true';button.textContent='Gerar alternativa com outro modelo';status.textContent='Resposta de '+(window.parent?.dc15LastAIModel||'IA local')+'. Revise o texto e clique em “Salvar alterações nos objetivos”.';
+ }catch(error){if(status.isConnected)status.textContent='IA indisponível: '+String(error?.message||'erro').slice(0,170)+'. A sugestão atual foi preservada.';}
+ finally{button.disabled=false;}
 }
+window.dc15GenerateObjectiveAI=dc15GenerateObjectiveAI;
+document.addEventListener('change',event=>{if(event.target?.matches?.('[data-path]'))persist();});
 const dc15IdReview=views.id;
 views.id=()=>dc15IdReview()+'<div class="actions"><button type="button" onclick="dc15OpenPlanReview()">Revisar plano por seção</button></div>';
 Object.assign(window.PEI_TEST,{dc15ReviewPlan});
