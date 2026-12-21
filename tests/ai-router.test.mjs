@@ -60,6 +60,17 @@ test('falha de todos os modelos devolve erro controlado e tenta cada modelo uma 
  assert.equal(calls,dc15AIModels.length);
 });
 
+test('endpoint conserva diagnóstico limitado do provedor sem expor o prompt',async()=>{
+ const fakeFetch=async()=>response(403,{error:{message:'OIDC subject is not authorized for this Gateway.'}});
+ await assert.rejects(routeGeneration({field:'Metodologia',source:'FICTITIOUS_PRIVATE_PROMPT'},'short-lived-token',fakeFetch),e=>{
+  assert.equal(e.status,503);
+  assert.match(e.message,/403/);
+  assert.match(e.message,/OIDC subject is not authorized/);
+  assert.doesNotMatch(e.message,/FICTITIOUS_PRIVATE_PROMPT|short-lived-token/);
+  return true;
+ });
+});
+
 test('endpoint bloqueia métodos e não roda sem segredo configurado',async()=>{
  const headers={};let status=0,payload;
  const res={setHeader:(k,v)=>headers[k]=v,status(n){status=n;return this;},json(v){payload=v;return this;}};
