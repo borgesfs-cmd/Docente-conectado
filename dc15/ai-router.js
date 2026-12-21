@@ -37,7 +37,7 @@
   const localPrompt=(cloudFailure?'A geração em nuvem falhou: '+cloudFailure+'\n\n':'')+'Usar IA local? O navegador poderá baixar um modelo grande e executá-lo neste dispositivo. O texto não será enviado ao serviço de nuvem.';
   if(!confirm(localPrompt))throw Error(cloudFailure?'A nuvem está indisponível: '+cloudFailure+'. Geração cancelada. O prompt externo continua disponível.':'Geração cancelada. O prompt externo continua disponível.');
   if(typeof local!=='function')throw Error('IA local não disponível nesta versão. Use o prompt externo.');
-  const result=await local(field,source,progress);window.dc15LastAIModel='webllm-local';return result;
+  const result=await local(field,source,progress);window.dc15LastAIProvider='IA local no navegador';window.dc15LastAIModel='webllm-local';return result;
  };
  if(window.DC_TEST)Object.assign(window.DC_TEST,{dc15AIModels:['nvidia/nemotron-3.5-lightning-free','recursive/flint-v1.1','reflection/beam-contributor'],dc15AIHosted:isHosted});
 })();
