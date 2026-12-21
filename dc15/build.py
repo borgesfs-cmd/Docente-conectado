@@ -52,6 +52,13 @@ pattern=r'(<script id="planSource" type="application/octet-stream">)([^<]+)(</sc
 def plan(m):
     decoded=base64.b64decode(m[2],validate=True).decode('utf-8')
     decoded=decoded.replace('As verificações são locais; não há IA conectada nem aprovação institucional automática.', 'Os registros ficam no navegador. Revise o documento antes de aplicar; o sistema não aprova planos automaticamente.')
+    aed_helper="""function aedEstimate(p){const target=Number(p.targetHours)||0,session=Number(p.lessons||0)*Number(p.minutes||0)/60,scheduled=p.schedule.reduce((sum,r)=>sum+Number(r.lessons||0)*Number(p.minutes||0)/60,0);if(!target||!session)return hint('Para estimar AED, informe a carga horária oficial e a duração das aulas na Identificação; depois gere o cronograma com o calendário da turma.');if(!p.schedule.length)return hint('Gere primeiro o cronograma com o calendário acadêmico. A estimativa depende dos encontros regulares que realmente cabem no período.');const missing=Math.max(0,target-scheduled),count=Math.ceil(missing/session-1e-9);return hint('<strong>Estimativa de AED pela carga horária:</strong> carga oficial '+fmt(target)+'h; encontros regulares no cronograma '+fmt(scheduled)+'h; saldo a complementar '+fmt(missing)+'h. Considerando '+fmt(session)+'h por encontro, a estimativa é de '+count+' encontro(s) de AED. '+(count?'Use o saldo para planejar atividades com duração total equivalente; revise o número e a pertinência pedagógica.':'O cronograma já alcança a carga horária informada; não há saldo estimado para AED. Confirme possíveis componentes externos sem dupla contagem.')+'<br><small>Referência ilustrativa: 4 créditos/60h com encontros de 2h = 30 encontros; 6 créditos/90h com encontros de 2h = 45. A carga horária oficial, a duração e a forma de registro variam por disciplina e devem ser conferidas pelo professor.</small>')}"""
+    anchor="views.aed=()=>{const ext=current().extension;return panel("
+    if decoded.count(anchor)<1: raise ValueError('Não foi possível identificar a seção de AED')
+    decoded=decoded.replace(anchor,aed_helper+'\n'+anchor,1)
+    anchor2 = """${hint('A pontuação deverá corresponder a uma avaliação cadastrada em N1 ou N2, evitando dupla contagem.')}${checklistFor('aed')}"""
+    if anchor2 not in decoded: raise ValueError('Não foi possível inserir estimativa no campo AED')
+    decoded=decoded.replace(anchor2,"${aedEstimate(p)}"+anchor2,1)
     inner=inject(decoded,['calendar.js','pedagogy.js','imports-plan.js','focus.js','dialog-viewport-plan.js','references.js'])
     return m[1]+base64.b64encode(inner.encode()).decode()+m[3]
 html,n=re.subn(pattern,plan,base)
