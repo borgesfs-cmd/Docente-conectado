@@ -11,6 +11,29 @@ def inject(html,names):
     i=html.lower().rindex('</body>')
     return html[:i]+''.join(additions)+html[i:]
 base=text(SRC/'index.html')
+# The assessment module must cite the applicable PPC, not the withdrawn 12/11 draft.
+revised = [
+    ("ppc:{title:'Projeto Pedagógico do Curso de Psicologia (2026)',file:'PPC_Psicologia_Bacharelado_2026-11-12.docx',sections:'3.4.16 e 3.14'}",
+     "ppc:{title:'Projeto Pedagógico do Curso de Psicologia (versão aplicável à turma)'}"),
+    ("Arquivo fornecido: ${DC_GUIDANCE_SOURCES.ppc.file}. Seções 3.4.16 e 3.14.",
+     "Confirme a versão do PPC aplicável à matriz e à turma."),
+    ("O documento fornecido não é apresentado pelo sistema como automaticamente aprovado ou aplicável a todas as matrizes.",
+     "O sistema não confirma automaticamente a aprovação, a vigência ou a aplicabilidade do PPC."),
+    ("(2026). <em>Projeto Pedagógico do Curso de Psicologia</em> [Documento fornecido pelo professor; arquivo ${DC_GUIDANCE_SOURCES.ppc.file}, seções ${DC_GUIDANCE_SOURCES.ppc.sections}; aprovação e aplicabilidade a conferir].",
+     "<em>Projeto Pedagógico do Curso de Psicologia</em> [Consultar a versão aplicável; confira a aprovação e a vigência]."),
+    ("O documento de 2026 fornecido ao projeto aborda alinhamento entre objetivos, competências, metodologias, evidências e feedback nas seções 3.4.16 e 3.14; sua identificação não comprova aprovação nem aplicabilidade a todas as matrizes. Não presumir equivalência com o PPC da matriz de 2023.",
+     "Use os trechos pertinentes da versão devidamente confirmada pelo professor. Não presumir equivalência entre PPCs de matrizes diferentes."),
+    ("PPC fornecido — PPC_Psicologia_Bacharelado_2026-11-12.docx (confirmar versão e anexar trechos necessários ao chat).",
+     "PPC aplicável à turma — confirmar a versão e anexar somente os trechos necessários ao chat."),
+    ("JSON.stringify([dcGuidanceSignature(e),DC_GUIDANCE_VERSION])",
+     "JSON.stringify([dcGuidanceSignature(e),DC_GUIDANCE_VERSION,'ppc-references-v2'])"),
+]
+for before, after in revised:
+    if before in base:
+        base=base.replace(before,after,1)
+if '2026-11-12.docx' in base or '3.4.16 e 3.14' in base:
+    raise ValueError('A referência retirada ao PPC ainda aparece no HTML de produção.')
+
 pattern=r'(<script id="planSource" type="application/octet-stream">)([^<]+)(</script>)'
 def plan(m):
     decoded=base64.b64decode(m[2],validate=True).decode('utf-8')

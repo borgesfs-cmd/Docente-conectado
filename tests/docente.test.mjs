@@ -147,3 +147,12 @@ test('importação do plano: diálogo e seletor de PDF não ficam cortados em te
   await p.waitForFunction(()=>!document.getElementById('planFrame').classList.contains('dc15-dialog-fills-screen'));
  }
 });
+test('PPC retirado não volta nas orientações nem em prompts novos',async t=>{
+ const p=await start(t,true);
+ const fresh=await p.evaluate(()=>({sources:window.DCGuide.sources,guide:dcGuidanceDetailsHTML('Psicologia'),prompt:qpBuildPrompt()}));
+ assert.doesNotMatch(JSON.stringify(fresh),/2026-11-12\.docx|3\.4\.16 e 3\.14/);
+ assert.match(fresh.prompt,/PPC aplicável à turma/);
+ const plans=await p.frames()[1].evaluate(()=>views.referencias());
+ assert.match(plans,/PPC 2023\.docx/);
+ assert.match(plans,/23\/11\/2026/);
+});
