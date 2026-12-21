@@ -54,7 +54,7 @@ def plan(m):
     return m[1]+base64.b64encode(inner.encode()).decode()+m[3]
 html,n=re.subn(pattern,plan,base)
 if n!=1: raise ValueError('Esperado um único módulo de planos')
-html=inject(html,['model.js','bank.js','imports.js','questions-focus.js','dialog-viewport.js','references.js','output-review.js','assessment-analysis.js'])
+html=inject(html,['model.js','bank.js','imports.js','questions-focus.js','dialog-viewport.js','references.js','output-review.js','assessment-analysis.js','question-authoring.js'])
 shutil.copytree(SRC,OUT,dirs_exist_ok=True)
 (OUT/'index.html').write_text(html,encoding='utf-8')
 (OUT/'assets').mkdir(exist_ok=True)

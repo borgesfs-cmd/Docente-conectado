@@ -17,7 +17,7 @@ A versão v15 inclui propostas editáveis locais. O piloto WebLLM pode gerar ras
 
 ### Questões
 
-O módulo de questões configura um pedido e gera um prompt para copiar e levar ao GPT. Permite elaborar questões, montar avaliações, revisar avaliações e construir rubricas, com escolhas de tipo/quantidade, Bloom, dificuldade e formatos de saída. A geração da resposta acontece fora do HTML. O professor revisa o conteúdo final.
+O módulo oferece dois caminhos. O piloto local pode rascunhar uma questão por vez no navegador compatível com WebGPU; o professor edita e valida o JSON antes de inserir no banco. A rota externa monta um prompt copiável para GPT ou outra ferramenta de IA. O pedido pode especificar questões, avaliação, revisão ou rubrica, com tipo, quantidade, Bloom, dificuldade e formato. Ambas as rotas exigem revisão docente.
 
 ### Padronização da prova
 
@@ -58,3 +58,8 @@ Em 2027/1, **25 a 27 de março são Semana Santa/Feriado/Recesso**; o sistema n�
 ## 6. Responsabilidade e controle
 
 O sistema não certifica conformidade automática com DCNs, Regimento, PPC ou calendário. Confirmar versão e aplicabilidade das fontes. Toda sugestão ou material produzido por IA exige revisão docente de conteúdo, precisão, clareza, pontuação, acessibilidade e adequação à turma. O professor responde pelo documento e avaliação final.
+
+
+### Recursos visuais em questões e provas
+
+O prompt pode solicitar gráficos, tabelas, imagens ou charges, indicando questão, posicionamento, legenda, descrição acessível e fontes; os dados devem vir do material fornecido, sem números ou referências inventados. O HTML permite montar tabela, criar gráfico de barras ou linhas a partir dos dados digitados pelo professor e anexar imagens locais. A busca opcional no Wikimedia Commons apresenta ficha de origem e metadados de autoria/licença para conferência. Cada licença deve ser verificada na página original. O piloto local de IA não gera arquivos de imagem: uma imagem ou charge nova pode ser solicitada à IA externa e inserida depois. Elementos visuais ficam associados à questão para seguirem com a prova.

@@ -32,3 +32,11 @@ O GitHub Actions usa Playwright, axe-core, Gitleaks e OSV-Scanner. Não incluir 
 ### Análise no documento do professor
 
 A versão docente pode incluir análise pedagógica da avaliação e de cada questão, além de um parecer psicométrico **pré-aplicação**. Campos declarados (competência, Bloom, dificuldade prevista), composição da prova e verificações estruturais orientam a conferência. As notas do professor são editáveis e não saem na prova do aluno. Não se estimam índices de dificuldade observada, discriminação, confiabilidade ou parâmetros de TRI sem dados de aplicação; o sistema não coleta respostas. Novas avaliações começam em **2027/1**; a data e o semestre continuam editáveis.
+
+### Questões e recursos visuais
+
+- O professor pode continuar preparando um prompt para uma ferramenta externa. O prompt pode solicitar gráficos, tabelas, imagens ou charges, com posição, legenda, descrição acessível, fontes e limites para não inventar dados.
+- O piloto local também pode produzir um rascunho JSON de uma questão por vez e acrescentá-lo ao banco após validação. Usa o modelo WebLLM pequeno já incluído; pode errar e não equivale a um serviço de IA de maior capacidade. WebGPU é necessária.
+- Tabelas podem ser montadas no editor existente; gráficos de barras e linhas podem ser criados no HTML com dados informados pelo professor e anexados à questão como imagem. Imagens locais também podem ser anexadas.
+- A busca online opcional consulta o Wikimedia Commons. Cada resultado mostra autoria, licença informada e ficha da fonte; confirme as condições de reutilização antes de usar. A busca exige internet. A saída DOCX/PDF leva imagem, legenda e crédito quando cadastrados.
+- O módulo não gera ilustrações bitmap por IA no navegador. Para uma charge ou ilustração original, use o prompt externo com orientação visual; o professor pode inserir o arquivo depois.

@@ -71,3 +71,8 @@ Não invente norma, regra, data, bibliografia, ementa, oferta de turma ou crité
 ## Entrada gerada pela interface
 
 [COLE ABAIXO O PROMPT PRODUZIDO PELO DOCENTE CONECTADO E, QUANDO NECESSÁRIO, ANEXE O PPC, CALENDÁRIO, PLANO-MODELO OU MATERIAL DE REFERÊNCIA.]
+
+
+## Tabelas, gráficos, imagens e charges
+
+Quando o professor marcar ou descrever recurso visual no pedido, trate isso como parte da questão e proponha localização explícita (antes/depois do enunciado), título/legenda, texto alternativo e fonte. Para tabelas e gráficos, use apenas dados fornecidos pelo professor ou material-fonte. Se os dados não forem suficientes, pergunte ou entregue uma estrutura claramente editável, sem inventar números, resultados ou referências. Para gráfico, informe tipo, eixos, unidades, categorias e valores. Para imagem ou charge, forneça descrição/prompt visual, finalidade pedagógica, composição, estilo, acessibilidade e cuidados de adequação à turma; evite conteúdo estigmatizante e não solicite cópia de personagens, marcas ou obras protegidas. Distinga imagem gerada de imagem localizada e inclua autoria, licença e link verificáveis quando usar material existente. O docente revisa precisão, direitos de uso, contexto e acessibilidade antes de inserir na prova.

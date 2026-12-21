@@ -15,7 +15,7 @@ Abra o site publicado: https://borgesfs-cmd.github.io/Docente-conectado/
 
 Os rascunhos são armazenados localmente no navegador e perfil utilizados; não há banco central nem sincronização automática.
 
-O módulo de questões monta prompts para uso externo no GPT. O piloto opcional de IA local é separado do fluxo manual e da geração de prompts.
+O módulo de questões oferece duas rotas: rascunho experimental de uma questão no navegador e prompt copiável para uma ferramenta externa. Também permite montar tabelas, criar gráficos com dados do professor e pesquisar/anexar imagens e charges, com revisão de fonte e licença.
 
 ## Publicação
 

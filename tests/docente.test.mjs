@@ -321,3 +321,23 @@ test('versão docente traz análise qualitativa editável, com 2027/1 inicial e 
  await p.getByRole('button',{name:'Voltar à conferência docente'}).click();
  assert.doesNotMatch(await p.locator('#dcModalBody article').innerText(),/Análise pedagógica e psicométrica/i);
 });
+
+test('elaboração por IA local e prompt incluem recursos visuais solicitados',async t=>{
+ const p=await start(t,true);
+ const got=await p.evaluate(()=>{
+  const e=exam();e.content='Interpretação de dados fictícios';e.questionVisuals={chart:true,table:true,image:false,charge:true,details:'Criar uma tabela comparativa e uma charge curta.'};
+  const view=qpPrepareView(e),prompt=qpBuildPrompt(e),rows=DC_TEST.dc15ChartRows('Grupo A; 2\nGrupo B; 5');
+  return {local:view.includes('Rascunho com IA no próprio HTML'),prompt:view.includes('Gerar prompt'),visual:view.includes('Wikimedia Commons'),promptText:prompt.includes('MATERIAIS VISUAIS SOLICITADOS PELO PROFESSOR')&&prompt.includes('uma tabela comparativa e uma charge curta'),rows,svg:DC_TEST.dc15ChartSvg('Dados de teste','bar',rows)};
+ });
+ assert(got.local&&got.visual&&got.promptText);assert.equal(got.rows.length,2);assert.match(got.svg,/<svg/);assert.match(got.svg,/Grupo A/);
+});
+
+test('gráfico nativo exige dados reais do professor e limita faixas inválidas',async t=>{
+ const p=await start(t,true);
+ const result=await p.evaluate(()=>{
+  const valid=DC_TEST.dc15ChartRows('A; 0\nB; 12,5');
+  let invalid='';try{DC_TEST.dc15ChartRows('A; desconhecido');}catch(e){invalid=e.message;}
+  return {valid,invalid,svg:DC_TEST.dc15ChartSvg('Comparação','line',valid)};
+ });
+ assert.deepEqual(result.valid,[['A',0],['B',12.5]]);assert.match(result.invalid,/número válido/);assert.match(result.svg,/polyline/);
+});

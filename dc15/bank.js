@@ -193,5 +193,5 @@ document.addEventListener('click',async ev=>{
   else toast(err.message);
  }
 });
-window.DC15Bank=Object.freeze({validateRow,parseBatch,coverage,formatVersion:1});
+window.DC15Bank=Object.freeze({validateRow,parseBatch,append,coverage,formatVersion:1});
 })();
