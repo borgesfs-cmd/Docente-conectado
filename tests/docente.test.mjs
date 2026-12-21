@@ -130,3 +130,20 @@ test('avaliações: importar prova pronta em destaque, nova avaliação em geren
  assert.notEqual(await p.evaluate(()=>exam().id),old);
  assert(await p.getByRole('button',{name:'Criar avaliação em branco'}).isHidden());
 });
+test('importação do plano: diálogo e seletor de PDF não ficam cortados em telas baixas',async t=>{
+ for(const [width,height] of [[1280,546],[390,620]]){
+  const p=await start(t,false,{width,height}),f=p.frames()[1];
+  await f.getByRole('button',{name:'Importar plano em PDF'}).click();
+  await p.waitForFunction(()=>document.getElementById('planFrame').classList.contains('dc15-dialog-fills-screen'));
+  const picture=await p.locator('#planFrame').boundingBox();assert(picture.y>=0&&picture.y+picture.height<=height+1);
+  const modal=await f.locator('#modal').boundingBox();
+  assert(modal.y>=0&&modal.y+modal.height<=height+1);
+  const choose=f.getByRole('button',{name:'Selecionar PDF'}),chooser=p.waitForEvent('filechooser');
+  await choose.click();
+  const file=await chooser;await file.setFiles({name:'plano-ficticio.pdf',mimeType:'application/pdf',buffer:pdf()});
+  await f.locator('#modalTitle').getByText(/Confira|Revisar|Não foi possível/).waitFor({timeout:9000});
+  const review=await f.locator('#modal').boundingBox();assert(review.y>=0&&review.y+review.height<=height+1);
+  await f.getByRole('button',{name:'Fechar janela'}).click();
+  await p.waitForFunction(()=>!document.getElementById('planFrame').classList.contains('dc15-dialog-fills-screen'));
+ }
+});
