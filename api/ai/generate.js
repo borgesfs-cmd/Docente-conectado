@@ -140,7 +140,8 @@ export default async function handler(req, res) {
   const oidcHeader = req.headers?.['x-vercel-oidc-token'];
   const oidcToken = Array.isArray(oidcHeader) ? oidcHeader[0] : oidcHeader;
   const key = process.env.AI_GATEWAY_API_KEY || (typeof oidcToken === 'string' ? oidcToken : '');
-  const groqKey = process.env.GROQ_API_KEY || '';
+  // Accept the mixed-case name already used by this project's secret setting.
+  const groqKey = process.env.GROQ_API_KEY || process.env.groq_API_Key || '';
   if (!key && !groqKey) return json(res, 503, { error: 'Geração em nuvem ainda não está configurada.' }, responseOrigin);
   try {
     const result = await routeGeneration(req.body, key, fetch, groqKey);
