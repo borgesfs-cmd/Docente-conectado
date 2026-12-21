@@ -15,12 +15,16 @@ Abra o site publicado: https://borgesfs-cmd.github.io/Docente-conectado/
 
 Os rascunhos são armazenados localmente no navegador e perfil utilizados; não há banco central nem sincronização automática.
 
-O módulo de questões monta prompts para uso externo no GPT. Esta versão não contém integração direta com um modelo de IA para gerar sugestões nos campos do plano de ensino.
+O módulo de questões monta prompts para uso externo no GPT. O piloto opcional de IA local é separado do fluxo manual e da geração de prompts.
 
 ## Publicação
 
-O GitHub Pages está configurado para usar GitHub Actions. Cada atualização na branch `main` inicia a publicação do conteúdo de `docs/`.
+O GitHub Pages está configurado para usar GitHub Actions. Cada atualização na branch `main` inicia a validação e, se ela passar, a publicação do conteúdo montado em `dist/`.
 
 ## Referências do projeto
 
 Consulte `docs/referencias/Docente_Conectado_Detalhamento_do_Sistema_v2.md` para escopo, processo, limitações e calendário acadêmico.
+
+## Atualização v15
+
+Consulte [melhorias, formato de uso e testes da v15](MELHORIAS_V15.md). O GitHub Pages publica a pasta de saída `dist/` montada a partir de `docs/` e `dc15/`, após validação. A importação local é de texto (DOCX e PDF selecionável); não há OCR. Nenhuma API de IA paga é necessária.

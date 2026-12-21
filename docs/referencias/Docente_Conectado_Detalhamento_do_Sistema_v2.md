@@ -3,7 +3,7 @@
 ## Identificação do pacote
 
 - **Sistema:** Docente Conectado, aplicação HTML local.
-- **Arquivo incluído:** v14, revisão 1 (cabeçalho da prova atualizado com “Escola de Ciências Sociais e da Saúde”).
+- **Arquivo de base:** v14, revisão 1. A edição v15 é montada pelo processo descrito em MELHORIAS_V15.md.
 - **Revisão do pacote:** 21/12/2026.
 - **Módulos:** apoio a planos de ensino, apoio a prompts de questões e padronização/exportação de provas.
 
@@ -13,7 +13,7 @@
 
 O módulo de planos organiza dados da disciplina e permite preencher os campos manualmente. Para Psicologia, a consulta à matriz curricular é um pré-preenchimento opcional: a regra do sistema direciona 1º–3º períodos à matriz 2026/1 e 4º–10º à matriz 2023/1. O professor escolhe os dados que quer aproveitar e pode editá-los. A matriz não confirma oferta no semestre e não fornece automaticamente ementa, conteúdos detalhados, competências ou cronograma.
 
-A versão v14 não tem integração direta a um modelo de IA para gerar sugestões editáveis em todos os campos. O botão solicitado “Criar com auxílio de IA — Editável” não está implementado nesta versão.
+A versão v15 inclui propostas editáveis locais. O piloto WebLLM pode gerar rascunhos de conteúdo e metodologia em navegadores compatíveis, após o professor aprovar o download do modelo. Não substitui a edição manual ou a revisão docente.
 
 ### Questões
 
@@ -30,11 +30,11 @@ A partir de questões já cadastradas ou de uma prova pronta colada/importada, o
 - Turma
 - Professor
 
-O conteúdo da prova não é reescrito pelo modelo institucional. O cabeçalho pode aproveitar campos já informados e ser conferido antes da exportação. A versão docente mantém gabarito/critérios separados. Há exportação DOCX e impressão/salvamento como PDF no navegador. Importação de PDF/TXT pode exigir conferência e reinserção de figuras, fórmulas ou diagramação.
+O conteúdo da prova não é reescrito pelo modelo institucional. O cabeçalho pode aproveitar campos já informados e ser conferido antes da exportação. A versão docente mantém gabarito/critérios separados. Há exportação DOCX e impressão/salvamento como PDF no navegador. Importação de texto de DOCX, PDF com texto e TXT pode exigir conferência e reinserção de figuras, fórmulas ou diagramação.
 
 ## 2. IA e limites de integração
 
-O HTML é um arquivo local e não chama diretamente ChatGPT nem outro modelo. No módulo de questões, ele apenas monta o prompt. Para gerar sugestões dentro dos campos do plano seria necessária uma nova integração a API/serviço de IA, com modelo e credenciais configurados com segurança. A chave não deve ser exposta no código distribuído aos professores. O funcionamento atual não depende de uma conta de IA para preencher o plano manualmente ou usar os dados de matriz.
+A versão não chama o ChatGPT nem API de IA paga. O piloto opcional executa o modelo no navegador. No módulo de questões, ele apenas monta o prompt. Para gerar sugestões dentro dos campos do plano seria necessária uma nova integração a API/serviço de IA, com modelo e credenciais configurados com segurança. A chave não deve ser exposta no código distribuído aos professores. O funcionamento atual não depende de uma conta de IA para preencher o plano manualmente ou usar os dados de matriz.
 
 ## 3. Armazenamento e transferência
 
@@ -42,11 +42,9 @@ Rascunhos são armazenados no `localStorage` do navegador e perfil em uso, sem b
 
 ## 4. Calendário acadêmico — situação e regra de uso
 
-O PDF **Calendário Acadêmico PUC Goiás 2027** está incluído neste pacote para consulta. A verificação do HTML v14 confirmou que o calendário e seus eventos **não estão embutidos nem aplicados automaticamente** no sistema. Portanto, não se deve afirmar que o cronograma atual é validado pelo calendário institucional.
+O PDF **Calendário Acadêmico PUC Goiás 2027** está na pasta de referências. O HTML incorpora calendários de 2027/1 e 2027/2. Confirme a fonte no Cronograma antes de aplicar. O recálculo protege as datas manuais e sinaliza avaliações em dias incompatíveis.
 
-No calendário 2027 fornecido, **25 a 27 de março constam como “Semana Santa/Feriado/Recesso”**. Não marcar aulas ou avaliações nessas datas. Para construir cronograma em conversa com GPT, anexar o PDF ou copiar os eventos relevantes e usar a regra no Prompt Mestre v3. Para outro ano/semestre, consultar o documento correspondente; não reaproveitar automaticamente as datas de 2027.
-
-A integração automática e a validação de todos os eventos do calendário permanecem como melhoria do código, não como funcionalidade concluída.
+Em 2027/1, **25 a 27 de março são Semana Santa/Feriado/Recesso**; o sistema não gera aulas regulares nessas datas. A avaliação em data conflitante fica pendente de correção. Outros anos exigem calendário próprio.
 
 ## 5. Fluxo recomendado
 
