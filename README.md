@@ -6,17 +6,20 @@ Sistema HTML de apoio ao planejamento de ensino e à organização de avaliaçõ
 
 - Aplicação HTML independente em `docs/index.html`.
 - Prompt mestre e documentação em `docs/referencias/`.
-- Workflow do GitHub Actions para publicar o diretório `docs/` no GitHub Pages.
+- Calendário acadêmico PUC Goiás 2027 em `docs/referencias/Calendario_Academico_PUC_Goias_2027.pdf`.
+- Workflow do GitHub Actions para publicar atualizações no GitHub Pages.
 
 ## Como usar
 
-Abra `docs/index.html` em um navegador. Os rascunhos são armazenados localmente no navegador e perfil utilizados; não há banco central nem sincronização automática.
+Abra o site publicado: https://borgesfs-cmd.github.io/Docente-conectado/
+
+Os rascunhos são armazenados localmente no navegador e perfil utilizados; não há banco central nem sincronização automática.
 
 O módulo de questões monta prompts para uso externo no GPT. Esta versão não contém integração direta com um modelo de IA para gerar sugestões nos campos do plano de ensino.
 
 ## Publicação
 
-O workflow publica o conteúdo de `docs/` após alterações na branch `main`. Para ativar a publicação, em **Settings → Pages**, selecione **GitHub Actions** como fonte. A URL esperada é `https://borgesfs-cmd.github.io/Docente-conectado/`.
+O GitHub Pages está configurado para usar GitHub Actions. Cada atualização na branch `main` inicia a publicação do conteúdo de `docs/`.
 
 ## Referências do projeto
 
