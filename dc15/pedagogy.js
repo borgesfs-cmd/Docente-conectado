@@ -38,6 +38,8 @@ function dc15ApplySuggestion(){
  if(!v){toast('Edite a proposta antes de aplicar.');return;}
  if(d.before&&v!==d.before&&!confirm('Substituir somente o texto deste campo?'))return;
  p[c.path]=v;if(c.path==='method'&&p.methodPlan)p.methodPlan={strategies:v};
+ p.aiAttribution=p.aiAttribution&&typeof p.aiAttribution==='object'?p.aiAttribution:{};
+ if(d.provider&&d.model)p.aiAttribution[d.section]={provider:String(d.provider).slice(0,80),model:String(d.model).slice(0,160),savedAt:new Date().toISOString()};else delete p.aiAttribution[d.section];
  p.finalReviewed=false;p.updated=new Date().toISOString();persist();document.getElementById('modal').close();render();toast('Campo atualizado após sua revisão.');
 }
 async function dc15LocalAI(){
@@ -54,8 +56,8 @@ async function dc15LocalAI(){
   const output=await run(c.label,source,(s)=>{if(status.isConnected)status.textContent=s;},{excludeModels});
   if(!status.isConnected||current()?.id!==d.id||dc15PlanReview!==d)return;
   document.getElementById('dc15_draft').value=output;
-  const model=window.parent?.dc15LastAIModel||'modelo automático';
-  document.getElementById('dc15_draft_source').textContent='Rascunho de '+model+'. Verifique e edite antes de aplicar.';
+  const model=window.parent?.dc15LastAIModel||'modelo automático',provider=window.parent?.dc15LastAIProvider||'IA automática';d.model=model;d.provider=provider;
+  document.getElementById('dc15_draft_source').textContent='Rascunho de '+provider+' · '+model+'. Verifique e edite antes de aplicar.';
   b.dataset.dc15Alternate='true';b.textContent='Gerar alternativa com outro modelo';
   status.textContent='Proposta pronta para revisão. Nada foi aplicado.';
  }catch(e){if(status.isConnected)status.textContent=(alternate?'Alternativa indisponível: ':'IA automática indisponível: ')+String(e.message||'erro').slice(0,170)+'. O texto atual foi preservado; a sugestão local sem IA continua disponível.';}
@@ -63,7 +65,7 @@ async function dc15LocalAI(){
 }
 for(const name of Object.keys(dc15Editable)){
  const base=views[name];if(!base)continue;
- views[name]=()=>base()+'<div class="actions"><button type="button" onclick="dc15ReviewSuggestion(\''+name+'\')">Comparar e editar sugestão</button></div>';
+ views[name]=()=>{const p=current(),a=p?.aiAttribution?.[name];return base()+'<div class="actions"><button type="button" onclick="dc15ReviewSuggestion(\''+name+'\')">Comparar e editar sugestão</button></div>'+(a?'<p class="muted dc15-ai-attribution"><strong>Última sugestão aplicada com IA:</strong> '+esc(String(a.provider||'IA automática'))+' · '+esc(String(a.model||'modelo não identificado'))+'</p>':'');};
 }
 // Editing a proposed objective should also mark it for saving, and the final action must say so plainly.
 const dc15ReviewObjectivesBeforeSave=window.dcReviewObjectives;
