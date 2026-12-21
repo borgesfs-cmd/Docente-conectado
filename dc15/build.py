@@ -14,11 +14,12 @@ base=text(SRC/'index.html')
 pattern=r'(<script id="planSource" type="application/octet-stream">)([^<]+)(</script>)'
 def plan(m):
     decoded=base64.b64decode(m[2],validate=True).decode('utf-8')
-    inner=inject(decoded,['calendar.js','pedagogy.js','imports-plan.js'])
+    decoded=decoded.replace('As verificações são locais; não há IA conectada nem aprovação institucional automática.', 'Os registros ficam no navegador. Revise o documento antes de aplicar; o sistema não aprova planos automaticamente.')
+    inner=inject(decoded,['calendar.js','pedagogy.js','imports-plan.js','focus.js'])
     return m[1]+base64.b64encode(inner.encode()).decode()+m[3]
 html,n=re.subn(pattern,plan,base)
 if n!=1: raise ValueError('Esperado um único módulo de planos')
-html=inject(html,['model.js','bank.js','imports.js'])
+html=inject(html,['model.js','bank.js','imports.js','questions-focus.js'])
 shutil.copytree(SRC,OUT,dirs_exist_ok=True)
 (OUT/'index.html').write_text(html,encoding='utf-8')
 (OUT/'assets').mkdir(exist_ok=True)

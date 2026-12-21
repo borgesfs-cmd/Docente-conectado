@@ -4,10 +4,14 @@ A fonte estável em `docs/index.html` continua sendo a base. Os módulos em `dc1
 
 ## Para o professor
 
+- Em **Questões e Avaliações**, **Importar prova para o modelo institucional** é a entrada para formatar uma prova já feita. Para criar ou abrir avaliações anteriores, use **Gerenciar avaliações**. As etapas de preparação, prompt e banco permanecem separadas.
+
+- No **Plano de Ensino**, uma etapa por vez: toque em **Etapas do plano** para mudar de seção. Campos principais e ações de trabalho ficam à vista; ações auxiliares estão em **Mais opções**.
+
 - No **Cronograma**, confirme o calendário do semestre. Em 2027/1, de 25 a 27 de março não entram aulas regulares. Uma data manual conflitante fica pendente até que o professor a confirme e justifique. Avaliações registradas em dias sem aula são sinalizadas para correção, não apagadas.
 - Em **Planos de Ensino**, importe PDF com texto selecionável ou DOCX e confira as informações antes de criar um rascunho. Em **Questões e Avaliações**, os mesmos formatos estão disponíveis como referência ou como texto de prova. Tabelas, fórmulas e figuras podem exigir ajuste ou reinserção. Não há OCR. A leitura é local.
 - Em **Questões e exportação**, filtre o banco local e importe itens JSON em lote com seleção prévia. A matriz de cobertura ajuda a revisar tema, competência, Bloom, formato, dificuldade prevista e pontuação. Importar ou reaproveitar não valida gabarito pedagógico, nem confirma dificuldade psicométrica.
-- Em **Planos de Ensino**, use **Revisar plano por seção** ou **Comparar e editar sugestão**. A função normal é local e baseada em regras. A IA experimental é opcional, somente para metodologia e conteúdo, em navegador compatível com WebGPU e após confirmação de download. Nenhum texto é enviado ao serviço de hospedagem do modelo. Não é uma promessa de desempenho móvel nem de equivalência ao ChatGPT.
+- Em **Planos de Ensino**, use **Revisar plano por seção** ou **Comparar e editar sugestão**. A função normal é local e baseada em regras. A IA experimental é opcional, somente para metodologia e conteúdo, em navegador compatível com WebGPU e após confirmação de download. Nenhum texto é enviado ao serviço de hospedagem do modelo. Abra por HTTPS ou localhost para usar esse piloto; o HTML aberto como arquivo funciona sem IA. Não é uma promessa de desempenho móvel nem de equivalência ao ChatGPT.
 - Antes de mudar de navegador ou origem, exporte os backups. O banco usa a persistência local já existente; não é sincronizado.
 
 ## Para manter o projeto

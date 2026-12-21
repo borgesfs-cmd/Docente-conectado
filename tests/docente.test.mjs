@@ -93,3 +93,40 @@ test('banco: validação/importação em lote e acessibilidade do novo diálogo'
  assert.deepEqual(axe.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[]);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390);
 });
+
+test('modo foco: etapa única, menu navegável e opções secundárias recolhidas',async t=>{
+ const p=await start(t),f=p.frames()[1];
+ await f.getByRole('button',{name:'+ Criar plano'}).click();
+ assert(await f.locator('#sidebar').isHidden());
+ await f.locator('#dc15_plan_menu_toggle').click();
+ assert(await f.locator('#dc15_plan_menu').isVisible());
+ await f.locator('#dc15_plan_menu').getByRole('button',{name:'Conteúdo programático'}).click();
+ assert(await f.locator('#dc15_plan_menu').isHidden());
+ assert.equal(await f.locator('#main .panel > h2').first().innerText(),'Conteúdo programático');
+ assert(await f.locator('textarea[data-path="content"]').isVisible());
+ assert(await f.getByRole('button',{name:'Copiar conteúdo'}).isHidden());
+ await f.locator('.dc15-focus-more summary').click();
+ assert(await f.getByRole('button',{name:'Copiar conteúdo'}).isVisible());
+ await f.locator('textarea[data-path="content"]').fill('Exemplo de conteúdo preservado no foco.');
+ await f.locator('#dc15_plan_menu_toggle').click();
+ await f.locator('#dc15_plan_menu').getByRole('button',{name:'Metodologia',exact:true}).click();
+ assert(await f.locator('textarea[data-path="content"]').count()===0);
+ assert.match(await f.locator('#main .panel > h2').first().innerText(),/^Metodologia$/);
+ assert.equal(await f.evaluate(()=>current().content),'Exemplo de conteúdo preservado no foco.');
+});
+test('avaliações: importar prova pronta em destaque, nova avaliação em gerenciamento',async t=>{
+ const p=await start(t,true,{width:390,height:850});
+ const importButton=p.getByRole('button',{name:'Importar prova para o modelo institucional'});
+ assert(await importButton.isVisible());
+ assert(await p.getByRole('button',{name:'Criar avaliação em branco'}).isHidden());
+ await importButton.click();
+ assert(await p.getByRole('dialog').locator('#paper_course').isVisible());
+ assert(await p.locator('#paper_body').isHidden());
+ await p.locator('#closeModal').click();
+ await p.getByText('Gerenciar avaliações',{exact:true}).click();
+ assert(await p.getByRole('button',{name:'Criar avaliação em branco'}).isVisible());
+ const old=await p.evaluate(()=>exam().id);
+ await p.getByRole('button',{name:'Criar avaliação em branco'}).click();
+ assert.notEqual(await p.evaluate(()=>exam().id),old);
+ assert(await p.getByRole('button',{name:'Criar avaliação em branco'}).isHidden());
+});
