@@ -47,6 +47,16 @@ test('sugestão por seção: não sobrescreve antes da confirmação',async t=>{
  await f.getByRole('button',{name:'Aplicar somente este campo'}).click();
  assert.equal(await f.evaluate(()=>current().content),'Versão revisada pelo docente.');
 });
+test('objetivos: editar uma sugestão marca para salvar e aplica ao plano',async t=>{
+ const p=await start(t),f=p.frames()[1];await f.getByRole('button',{name:'+ Criar plano'}).click();
+ await f.evaluate(()=>{current().ementa='Análise de processos psicológicos e intervenção.';go('objetivos')});
+ await f.getByRole('button',{name:'Ver sugestões editáveis'}).first().click();
+ const edited='Objetivo geral revisado pelo professor.';
+ await f.locator('#dc_goal_text_0').fill(edited);
+ assert(await f.locator('#dc_goal_use_0').isChecked());
+ await f.getByRole('button',{name:'Salvar alterações nos objetivos'}).click();
+ assert.equal(await f.evaluate(()=>goalText(current().generalObjectives[0])),edited);
+});
 function pdf(){
  const stream='BT /F1 16 Tf 72 700 Td (Referencia sintetica de teste) Tj ET';
  const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream'];
@@ -330,6 +340,30 @@ test('elaboração por IA local e prompt incluem recursos visuais solicitados',a
   return {local:view.includes('Geração automática de rascunho'),alternate:view.includes('Gerar rascunho automaticamente'),prompt:view.includes('Gerar prompt'),visual:view.includes('Wikimedia Commons'),promptText:prompt.includes('MATERIAIS VISUAIS SOLICITADOS PELO PROFESSOR')&&prompt.includes('uma tabela comparativa e uma charge curta'),rows,svg:DC_TEST.dc15ChartSvg('Dados de teste','bar',rows)};
  });
  assert(got.local&&got.alternate&&got.visual&&got.promptText);assert.equal(got.rows.length,2);assert.match(got.svg,/<svg/);assert.match(got.svg,/Grupo A/);
+});
+
+test('IA no plano gera uma sugestão editável de objetivo e salva somente após a ação docente',async t=>{
+ const p=await start(t),f=p.frames()[1];await f.getByRole('button',{name:'+ Criar plano'}).click();
+ await f.evaluate(()=>{Object.assign(current(),{ementa:'Análise de processos psicológicos e intervenção.'});go('objetivos');window.parent.dc15LastAIModel='modelo-de-teste';window.parent.dc15RunLocalModel=async(field,source)=>{window.parent.__aiCall={field,source};return 'Analisar criticamente os fundamentos da intervenção psicológica.'}});
+ await f.getByRole('button',{name:'Ver sugestões editáveis'}).first().click();
+ await f.getByRole('button',{name:'Sugerir objetivo com IA'}).click();
+ await f.getByRole('button',{name:'Salvar alterações nos objetivos'}).click();
+ const result=await f.evaluate(()=>({text:goalText(current().generalObjectives[0]),call:window.parent.__aiCall}));
+ assert.equal(result.text,'Analisar criticamente os fundamentos da intervenção psicológica.');
+ assert.equal(result.call.field,'Objetivo geral');assert.match(result.call.source,/Ementa:/);
+});
+
+test('IA em questões gera JSON editável, valida e acrescenta item ao banco',async t=>{
+ const p=await start(t,true),question=JSON.stringify({schemaVersion:1,questoes:[{tipo:'Objetiva',tema:'Comparação de dados',competencia:'Interpretar informações',bloom:3,dificuldade:'Média',pontos:1,enunciado:'Uma situação fictícia apresenta dois resultados.',comando:'Qual interpretação é sustentada pelos dados?',alternativas:['A interpretação sustentada','Uma conclusão sem dados','Uma informação irrelevante'],gabarito:'A',justificativa:'A alternativa retoma os dados apresentados.',distratores:'As demais opções extrapolam os dados.',fonte:''}]});
+ await p.evaluate(()=>{const e=exam();Object.assign(e,{course:'Psicologia',discipline:'Disciplina fictícia',content:'Interpretação de resultados em contexto didático.'});window.dc15LastAIModel='modelo-de-teste';window.dc15RunLocalModel=async(field,source)=>{window.__aiCall={field,source};return window.__aiResponse}});
+ await p.evaluate((value)=>{window.__aiResponse=value;render()},question);
+ await p.locator('[data-step="2"]').click();
+ await p.locator('[data-step="0"]').click();
+ await p.getByRole('button',{name:'Gerar rascunho automaticamente'}).click();
+ await p.locator('#dc15LocalQuestionJSON').waitFor();
+ await p.getByRole('button',{name:'Validar e acrescentar ao banco'}).click();
+ assert.equal(await p.evaluate(()=>exam().items.length),1);
+ const call=await p.evaluate(()=>window.__aiCall);assert.equal(call.field,'Questão para avaliação');assert.match(call.source,/Interpretação de resultados/);
 });
 
 test('gráfico nativo exige dados reais do professor e limita faixas inválidas',async t=>{
