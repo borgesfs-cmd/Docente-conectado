@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const LIMIT=100, MAX_TEXT=1024*1024, MAX_EXAM=500;
-const qLimits={tema:180,competencia:2000,enunciado:16000,comando:8000,justificativa:12000,distratores:12000,respostaEsperada:12000,rubrica:12000,fonte:2000};
+const qLimits={tema:180,competencia:2000,enunciado:16000,comando:8000,justificativa:12000,distratores:12000,potencialDiscriminativo:40,baseDiscriminativa:1800,baseDificuldade:1800,abrangenciaConteudo:30,conteudosNecessarios:1800,provedorIA:80,modeloIA:160,respostaEsperada:12000,rubrica:12000,fonte:2000};
 const allowed=new Set([...Object.keys(qLimits),'tipo','bloom','dificuldade','pontos','alternativas','gabarito']);
 const typesDic={'objetiva':'Objetiva','discursiva':'Discursiva','estudo de caso':'Estudo de caso'};
 const diffDic={'facil':'Fácil','media':'Média','dificil':'Difícil'};
@@ -14,12 +14,12 @@ const topic=q=>typeof q.dc15Topic==='string'?q.dc15Topic.slice(0,180):'';
 const n2=x=>Number(x.toFixed(6));
 const fmt=x=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:6}).format(n2(x));
 const example={schemaVersion:1,questoes:[{
- tipo:'Objetiva',tema:'Pesquisa científica',competencia:'Distinguir associação de causalidade',bloom:4,dificuldade:'Média',pontos:2,
+ tipo:'Objetiva',tema:'Pesquisa científica',competencia:'Distinguir associação de causalidade',bloom:4,dificuldade:'Média',baseDificuldade:'Exige interpretar a relação entre variáveis, mas o texto é curto e o conteúdo é central na disciplina.',abrangenciaConteudo:'Pontual',conteudosNecessarios:'Associação entre variáveis; diferença entre associação e inferência causal.',potencialDiscriminativo:'Médio',baseDiscriminativa:'Os distratores representam confusão entre associação e causalidade; a alternativa correta exige reconhecer o limite inferencial.',pontos:2,
  enunciado:'Um estudo observa associação entre duas variáveis, sem controlar outros fatores.',comando:'Qual conclusão os dados sustentam?',
  alternativas:['Há associação, mas não demonstração de causa.','A primeira variável prova a causa.','A segunda variável prova a causa.'],
  gabarito:'A',justificativa:'O desenho não sustenta inferência causal.',distratores:'B e C trocam associação por prova causal.',fonte:'Exemplo didático fictício'
 },{
- tipo:'Discursiva',tema:'Pesquisa científica',competencia:'Propor critérios de comparação',bloom:6,dificuldade:'Média',pontos:3,
+ tipo:'Discursiva',tema:'Pesquisa científica',competencia:'Propor critérios de comparação',bloom:6,dificuldade:'Média',baseDificuldade:'Exige formular e justificar critérios; a dificuldade real depende da familiaridade com o conteúdo.',abrangenciaConteudo:'Integrada',conteudosNecessarios:'Definição de critérios observáveis; comparação de estratégias; justificativa metodológica.',potencialDiscriminativo:'Não estimável',baseDiscriminativa:'Sem aplicação e rubrica analisada junto a respostas, não se atribui potencial discriminativo ao item.',pontos:3,
  enunciado:'Uma equipe precisa comparar duas estratégias de ensino.',comando:'Proponha dois critérios de comparação.',
  respostaEsperada:'Critérios observáveis, aplicados da mesma maneira aos grupos.',rubrica:'1,5 ponto por critério observável e justificado.',fonte:'Exemplo didático fictício'
 }]};
@@ -37,6 +37,8 @@ function validateRow(x){
   if(typeof v!=='string'||v.length>lim)throw Error('Campo '+key+' inválido ou acima de '+lim+' caracteres.');
   fields[key]=v.trim();
  }
+ if(fields.potencialDiscriminativo&&!['Alto','Médio','Baixo','Não estimável'].includes(fields.potencialDiscriminativo))throw Error('Potencial discriminativo previsto: use Alto, Médio, Baixo ou Não estimável.');
+ if(fields.abrangenciaConteudo&&!['Pontual','Integrada','Ampla'].includes(fields.abrangenciaConteudo))throw Error('Abrangência do conteúdo: use Pontual, Integrada ou Ampla.');
  if(!fields.enunciado||!fields.comando)throw Error('Enunciado e comando são obrigatórios.');
  let alternatives=['','','','',''],correct='';
  if(type==='Objetiva'){
@@ -48,7 +50,7 @@ function validateRow(x){
  }else if(own(x,'alternativas')||own(x,'gabarito'))throw Error('Use respostaEsperada e rubrica em vez de alternativas e gabarito para esta questão.');
  return {...freshItem(),type,bloom:levels[x.bloom-1],difficulty,points:x.pontos,dc15Topic:fields.tema,
  competency:fields.competencia,stem:fields.enunciado,command:fields.comando,alternatives,correct,
- justification:fields.justificativa,distractors:fields.distratores,expected:fields.respostaEsperada,rubric:fields.rubrica,source:fields.fonte,checks:{}};
+ justification:fields.justificativa,distractors:fields.distratores,discriminationPotential:fields.potencialDiscriminativo,discriminationBasis:fields.baseDiscriminativa,difficultyBasis:fields.baseDificuldade,contentScope:fields.abrangenciaConteudo,requiredContent:fields.conteudosNecessarios,aiProvider:fields.provedorIA,aiModel:fields.modeloIA,expected:fields.respostaEsperada,rubric:fields.rubrica,source:fields.fonte,checks:{}};
 }
 function parseBatch(raw,e=exam()){
  if(!raw.trim())throw Error('Cole ou selecione um arquivo JSON primeiro.');
