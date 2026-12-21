@@ -11,6 +11,21 @@ def inject(html,names):
     i=html.lower().rindex('</body>')
     return html[:i]+''.join(additions)+html[i:]
 base=text(SRC/'index.html')
+# Normalize curriculum provenance and the 2026/1 PDF title while leaving the
+# large legacy index source intact and keeping the correction reviewable here.
+matrix_2026=ROOT/'dc15'/'assets'/'Matriz_Psicologia_Goiania_2026-1.pdf.b64'
+if not matrix_2026.is_file(): raise ValueError('Matriz 2026/1 corrigida não encontrada em dc15/assets.')
+matrix_2026_bytes=base64.b64decode(text(matrix_2026),validate=True)
+legacy_city='IPA'+'MERI'
+base=base.replace('PSICOLOGIA · Noturno · Bacharelado e Licenciatura','PSICOLOGIA · Goiânia · Noturno · Bacharelado e Licenciatura',1)
+old_header='PSICOLOGIA-'+legacy_city+' · Matutino · Bacharelado'
+base=base.replace('"source": "18-12-matriz de 2026-1 curso de psi.pdf", "header": "'+old_header+'"','"source": "Matriz_Psicologia_Goiania_2026-1.pdf", "header": "PSICOLOGIA · Goiânia · Matutino · Bacharelado"',1)
+old_banner='<div class="cm-notice">O cabeçalho do arquivo de 2026 identifica Psicologia–'+legacy_city.title()+'. Essa identificação foi preservada para conferência docente.</div>'
+base=base.replace(old_banner,'')
+pdf64=base64.b64encode(matrix_2026_bytes).decode('ascii')
+base,count=re.subn(r'("2026/1":\s*")[^"]+("\s*[,}])',lambda m:m.group(1)+pdf64+m.group(2),base,count=1)
+if count!=1: raise ValueError('PDF incorporado da matriz 2026/1 não pôde ser substituído.')
+if legacy_city in base.upper(): raise ValueError('Título anterior da matriz 2026/1 ainda aparece na saída do sistema.')
 # The assessment module must cite the applicable PPC, not the withdrawn 12/11 draft.
 revised = [
     ("<p><strong>As questões não são elaboradas nesta interface.</strong> Ela gera um prompt com suas especificações. Copie esse texto para o GPT, anexe os materiais necessários e obtenha as questões no chat.</p>",
@@ -58,9 +73,11 @@ def plan(m):
     return m[1]+base64.b64encode(inner.encode()).decode()+m[3]
 html,n=re.subn(pattern,plan,base)
 if n!=1: raise ValueError('Esperado um único módulo de planos')
-html=inject(html,['model.js','bank.js','imports.js','questions-focus.js','dialog-viewport.js','references.js','output-review.js','assessment-analysis.js','question-authoring.js','ai-router.js'])
+html=inject(html,['question-standards.js','model.js','bank.js','imports.js','questions-focus.js','dialog-viewport.js','references.js','output-review.js','assessment-analysis.js','question-authoring.js','ai-router.js'])
 shutil.copytree(SRC,OUT,dirs_exist_ok=True)
 (OUT/'index.html').write_text(html,encoding='utf-8')
+(OUT/'referencias').mkdir(exist_ok=True)
+(OUT/'referencias'/'Matriz_Psicologia_Goiania_2026-1.pdf').write_bytes(matrix_2026_bytes)
 (OUT/'assets').mkdir(exist_ok=True)
 vendor=ROOT/'node_modules'/'@mlc-ai'/'web-llm'
 shutil.copyfile(vendor/'lib'/'index.js',OUT/'assets'/'webllm.mjs')
