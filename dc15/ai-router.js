@@ -1,0 +1,36 @@
+/* Automatically try the hosted free-model router, then retain the local path. */
+(() => {
+ 'use strict';
+ const local=window.dc15RunLocalModel;
+ const CONSENT='dc15.ai-cloud-consent.v1';
+ const isHosted=()=>location.hostname.endsWith('.vercel.app')||location.hostname==='docente-conectado.vercel.app';
+ function consent(){
+  try{if(localStorage.getItem(CONSENT)==='yes')return true;}catch{}
+  const ok=confirm('A geração automática tentará modelos gratuitos em nuvem. O texto do pedido e os trechos de referência serão enviados ao provedor selecionado; a disponibilidade e as regras de retenção variam. Não envie dados pessoais nem conteúdo de prova sigiloso. Autorizar o uso da IA em nuvem neste navegador?');
+  if(ok)try{localStorage.setItem(CONSENT,'yes');}catch{}
+  return ok;
+ }
+ async function cloud(field,source,progress){
+  const endpoint=window.DC15_AI_ROUTER_URL||'/api/ai/generate';
+  progress('Consultando o roteador de modelos gratuitos…');
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),48000);
+  try{
+   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({field,source:String(source||'').slice(0,4300)}),signal:ctl.signal,cache:'no-store'});
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok)throw Error(payload.error||'Serviço de IA em nuvem indisponível.');
+   if(!payload.text||typeof payload.text!=='string')throw Error('O serviço não retornou uma resposta válida.');
+   progress('Resposta recebida de '+String(payload.model||'modelo gratuito')+'. Revise antes de usar.');
+   return payload.text.slice(0,6000);
+  }finally{clearTimeout(timer);}
+ }
+ window.dc15RunLocalModel=async(field,source,progress=()=>{})=>{
+  if(isHosted()&&consent()){
+   try{return await cloud(field,source,progress);}
+   catch(error){progress('A nuvem gratuita falhou; tentando o modelo local…');}
+  }
+  if(!confirm('Usar IA local? O navegador poderá baixar um modelo grande e executá-lo neste dispositivo. O texto não será enviado ao serviço de nuvem.'))throw Error('Geração cancelada. O prompt externo continua disponível.');
+  if(typeof local!=='function')throw Error('IA local não disponível nesta versão. Use o prompt externo.');
+  return local(field,source,progress);
+ };
+ if(window.DC_TEST)Object.assign(window.DC_TEST,{dc15AIModels:['nvidia/nemotron-3.5-lightning-free','recursive/flint-v1.1','reflection/beam-contributor'],dc15AIHosted:isHosted});
+})();

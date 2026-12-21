@@ -43,6 +43,8 @@ Os testes confirmam funcionamento e consistência estrutural. Não demonstram, p
 | QA-08 | Tabelas, gráficos, imagens e charges são vinculados à questão correta e mantêm legenda/descrição e fonte quando aplicável. Dados de gráficos vêm do professor; ausência de dados não gera números inventados. | Teste de associação após reordenação, entradas inválidas e prévia/exportação. |
 | QA-09 | Imagem localizada na web mostra a ficha de origem e metadados disponíveis de autoria/licença. O sistema orienta a conferir as condições na fonte original e não declara autorização automática de reutilização. | Teste de erro de rede/metadados e inspeção manual de um resultado. |
 | QA-10 | O prompt pode especificar visual solicitado, posição, legenda, descrição acessível e fonte. Para imagem original, deve pedir descrição/prompt visual, sem prometer geração de arquivo pelo HTML. | Teste de prompt com e sem recursos visuais. |
+| QA-11 | A geração automática encaminha para modelos gratuitos permitidos, tenta outro após falha recuperável, não tem rota paga e preserva as rotas local/prompt quando a nuvem falha ou está desativada. | Testes de lista fixa, 429/5xx, limite de contexto e endpoint sem segredo; teste de integração no CI. |
+| QA-12 | Antes do envio à nuvem, o professor vê aviso sobre transmissão a provedor externo e pode optar por seguir com IA local. | Revisão manual do aviso e teste do cancelamento. |
 
 ## 4. Critérios transversais
 
@@ -70,11 +72,11 @@ O fluxo atual no GitHub Actions instala as dependências, verifica segredos e vu
 
 ## 6. Cobertura automatizada já presente e lacunas
 
-Na revisão atual, `tests/docente.test.mjs` tem 18 testes automatizados. Eles cobrem calendário e troca de semestre, preservação de sugestão, importação de PDF/DOCX, acessibilidade de diálogos selecionados, modos de navegação, separação das saídas, edição e numeração, associação de anexos, análise docente, presença de recursos visuais no prompt e validação de dados de gráfico.
+Na revisão atual, `tests/docente.test.mjs` tem 18 testes funcionais de interface, e `tests/ai-router.test.mjs` acrescenta 5 testes de endpoint/roteamento (23 no total). Eles cobrem calendário e troca de semestre, preservação de sugestão, importação de PDF/DOCX, acessibilidade de diálogos selecionados, modos de navegação, separação das saídas, edição e numeração, associação de anexos, análise docente, presença de recursos visuais no prompt e validação de dados de gráfico.
 
 Essa cobertura não significa que todos os critérios desta matriz já possuem um teste específico. Ao alterar um comportamento, acrescentar o teste correspondente. Prioridades de expansão:
 
-1. falha e cancelamento da IA local sem perda de dados;
+1. consentimento de nuvem negado, falha do endpoint e fallback local sem perda de dados;
 2. questão inválida ou duplicada não adicionada ao banco;
 3. exportação com tabela, gráfico e crédito em cada tipo de saída;
 4. erro de rede e metadados ausentes na busca de imagens;

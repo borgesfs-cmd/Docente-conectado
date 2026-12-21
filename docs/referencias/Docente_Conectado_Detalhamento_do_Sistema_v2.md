@@ -63,3 +63,10 @@ O sistema não certifica conformidade automática com DCNs, Regimento, PPC ou ca
 ### Recursos visuais em questões e provas
 
 O prompt pode solicitar gráficos, tabelas, imagens ou charges, indicando questão, posicionamento, legenda, descrição acessível e fontes; os dados devem vir do material fornecido, sem números ou referências inventados. O HTML permite montar tabela, criar gráfico de barras ou linhas a partir dos dados digitados pelo professor e anexar imagens locais. A busca opcional no Wikimedia Commons apresenta ficha de origem e metadados de autoria/licença para conferência. Cada licença deve ser verificada na página original. O piloto local de IA não gera arquivos de imagem: uma imagem ou charge nova pode ser solicitada à IA externa e inserida depois. Elementos visuais ficam associados à questão para seguirem com a prova.
+
+
+### Roteamento automático de IA
+
+Em implantação compatível com Vercel, o endpoint `api/ai/generate.js` encaminha sugestões de conteúdo/metodologia e rascunhos de questão a uma lista fixa de modelos gratuitos do AI Gateway. Após erro de cota, indisponibilidade ou tempo limite, tenta o próximo; o código não inclui fallback para modelos pagos. O sistema solicita autorização uma vez por navegador antes do envio à nuvem. Se a nuvem não estiver configurada, não for autorizada ou falhar, tenta WebLLM local. Sem WebGPU/modelo local, o prompt copiável continua disponível.
+
+A chave fica em variável de ambiente server-side. Ela não deve ser incluída no HTML, GitHub ou arquivos do projeto. A geração em nuvem depende de uma chave administrativa na implantação. A lista de modelos e a tarifa devem ser revistas antes de cada alteração; preços e termos de retenção podem mudar. O professor não configura provedor nem escolhe modelo.

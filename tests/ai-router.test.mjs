@@ -1,0 +1,53 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import handler,{dc15AIModels,routeGeneration} from '../api/ai/generate.js';
+
+function response(status,body){return{ok:status>=200&&status<300,status,json:async()=>body};}
+
+test('roteador de IA usa apenas a lista fixa de modelos gratuitos',()=>{
+ assert.deepEqual(dc15AIModels,[
+  'nvidia/nemotron-3.5-lightning-free',
+  'recursive/flint-v1.1',
+  'reflection/beam-contributor'
+ ]);
+});
+
+test('roteador troca de modelo após 429 e retorna o modelo que respondeu',async()=>{
+ const seen=[];
+ const fakeFetch=async(_url,options)=>{
+  const body=JSON.parse(options.body);seen.push(body.model);
+  if(seen.length===1)return response(429,{error:{message:'quota'}});
+  return response(200,{choices:[{message:{content:'Rascunho JSON'}}]});
+ };
+ const result=await routeGeneration({field:'Questão para avaliação',source:'Conteúdo de teste fictício.'},'server-secret',fakeFetch);
+ assert.equal(result.text,'Rascunho JSON');
+ assert.equal(result.model,dc15AIModels[1]);
+ assert.deepEqual(seen,dc15AIModels.slice(0,2));
+});
+
+test('roteador limita tarefa e tamanho de contexto sem chamar o provedor',async()=>{
+ let called=false;const fakeFetch=async()=>{called=true;return response(200,{choices:[]});};
+ await assert.rejects(routeGeneration({field:'Campo desconhecido',source:'x'},'server-secret',fakeFetch),/Campo não permitido/);
+ await assert.rejects(routeGeneration({field:'Metodologia',source:'x'.repeat(1801)},'server-secret',fakeFetch),/ultrapassa o limite/);
+ assert.equal(called,false);
+});
+
+test('falha de todos os modelos devolve erro controlado e tenta cada modelo uma vez',async()=>{
+ let calls=0;const fakeFetch=async()=>{calls++;return response(503,{error:{message:'offline'}});};
+ await assert.rejects(routeGeneration({field:'Metodologia',source:'Plano fictício.'},'server-secret',fakeFetch),e=>e.status===503);
+ assert.equal(calls,dc15AIModels.length);
+});
+
+test('endpoint bloqueia métodos e não roda sem segredo configurado',async()=>{
+ const headers={};let status=0,payload;
+ const res={setHeader:(k,v)=>headers[k]=v,status(n){status=n;return this;},json(v){payload=v;return this;}};
+ const old=process.env.AI_GATEWAY_API_KEY;delete process.env.AI_GATEWAY_API_KEY;
+ try{
+  await handler({method:'GET',headers:{host:'localhost:3000'}},res);
+  assert.equal(status,405);
+  status=0;payload=undefined;
+  await handler({method:'POST',headers:{host:'localhost:3000'},body:{field:'Metodologia',source:'Teste.'}},res);
+  assert.equal(status,503);
+  assert.match(payload.error,/ainda não está configurada/);
+ }finally{if(old!==undefined)process.env.AI_GATEWAY_API_KEY=old;}
+});

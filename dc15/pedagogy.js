@@ -28,7 +28,7 @@ function dc15ReviewSuggestion(section){
  const p=current(),c=dc15Editable[section];if(!p||!c)return;
  const before=String(p[c.path]||'');dc15PlanReview={id:p.id,section,before,origin:'Orientação local, sem IA'};
  const draft=String(p.ementa||'').trim()?c.draft(p):'';
- openModal('Comparar e editar: '+c.label,'<p id="dc15_draft_source">Orientação local, sem IA. O original não muda até você confirmar.</p><div class="grid2"><div class="field"><label for="dc15_original">Texto atual</label><textarea id="dc15_original" readonly>'+esc(before)+'</textarea></div><div class="field"><label for="dc15_draft">Proposta editável</label><textarea id="dc15_draft" maxlength="20000">'+esc(draft)+'</textarea></div></div>'+(!draft?'<p>Inclua a ementa do SOL para obter uma sugestão com contexto.</p>':'')+'<div class="actions"><button type="button" class="primary" onclick="dc15ApplySuggestion()">Aplicar somente este campo</button>'+(['conteudo','metodo'].includes(section)?'<button type="button" onclick="dc15LocalAI()" id="dc15_local_ai">Testar sugestão com IA local</button>':'')+'<button type="button" onclick="document.getElementById(\'modal\').close()">Fechar sem alterar</button></div><p id="dc15_ai_status" role="status"></p>');
+ openModal('Comparar e editar: '+c.label,'<p id="dc15_draft_source">Orientação local, sem IA. O original não muda até você confirmar.</p><div class="grid2"><div class="field"><label for="dc15_original">Texto atual</label><textarea id="dc15_original" readonly>'+esc(before)+'</textarea></div><div class="field"><label for="dc15_draft">Proposta editável</label><textarea id="dc15_draft" maxlength="20000">'+esc(draft)+'</textarea></div></div>'+(!draft?'<p>Inclua a ementa do SOL para obter uma sugestão com contexto.</p>':'')+'<div class="actions"><button type="button" class="primary" onclick="dc15ApplySuggestion()">Aplicar somente este campo</button>'+(['conteudo','metodo'].includes(section)?'<button type="button" onclick="dc15LocalAI()" id="dc15_local_ai">Gerar sugestão automaticamente</button>':'')+'<button type="button" onclick="document.getElementById(\'modal\').close()">Fechar sem alterar</button></div><p id="dc15_ai_status" role="status"></p>');
 }
 function dc15ApplySuggestion(){
  const p=current(),d=dc15PlanReview,c=d&&dc15Editable[d.section],v=document.getElementById('dc15_draft')?.value.trim();
@@ -41,18 +41,16 @@ function dc15ApplySuggestion(){
 async function dc15LocalAI(){
  const p=current(),d=dc15PlanReview,c=d&&dc15Editable[d.section],status=document.getElementById('dc15_ai_status'),b=document.getElementById('dc15_local_ai');
  if(!c||!p||!status||!b||!String(p.ementa||'').trim()){toast('Inclua a ementa antes de testar IA local.');return;}
- if(!navigator.gpu){status.textContent='Este navegador não disponibiliza WebGPU. Use a orientação local, sem IA.';return;}
- if(!confirm('O piloto baixa arquivos de um modelo aberto (download inicial grande) e roda neste dispositivo. Não envia o texto do plano. Use conteúdo sem dados pessoais e confira a proposta. Continuar?'))return;
- b.disabled=true;status.textContent='Preparando o modelo local…';
+  b.disabled=true;status.textContent='Preparando a sugestão automática…';
  try{
   const run=window.parent?.dc15RunLocalModel;if(typeof run!=='function')throw Error('Instalação do módulo de IA não disponível neste arquivo. Abra a edição web completa.');
   const source=[p.ementa,p.general,p.specific,p.content].map(x=>String(x||'').slice(0,420)).join('\n---\n');
   const output=await run(c.label,source,(s)=>{if(status.isConnected)status.textContent=s;});
   if(!status.isConnected||current()?.id!==d.id||dc15PlanReview!==d)return;
   document.getElementById('dc15_draft').value=output;
-  document.getElementById('dc15_draft_source').textContent='Rascunho experimental de IA local. Verifique e edite antes de aplicar.';
+  document.getElementById('dc15_draft_source').textContent='Rascunho de IA automática/local. Verifique e edite antes de aplicar.';
   status.textContent='Proposta pronta para revisão. Nada foi aplicado.';
- }catch(e){if(status.isConnected)status.textContent='IA local indisponível: '+String(e.message||'erro').slice(0,170)+'. A sugestão sem IA continua disponível.';}
+ }catch(e){if(status.isConnected)status.textContent='IA automática indisponível: '+String(e.message||'erro').slice(0,170)+'. A sugestão local sem IA continua disponível.';}
  finally{b.disabled=false;}
 }
 for(const name of Object.keys(dc15Editable)){
