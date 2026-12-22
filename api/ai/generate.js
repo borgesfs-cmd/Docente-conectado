@@ -1,4 +1,4 @@
-import '../dc15/question-standards.js';
+import '../../dc15/question-standards.js';
 const MODELS = [
   'nvidia/nemotron-3.5-lightning-free',
   'recursive/flint-v1.1',
@@ -41,7 +41,7 @@ function sourceText(body) {
   const isQuestion = field === 'Questão para avaliação';
   if (!isQuestion && !PLAN_FIELDS.has(field)) throw Object.assign(new Error('Campo não permitido.'), { status: 400 });
   const source = String(body.source || '').trim();
-  if (!source || source.length > 4300) throw Object.assign(new Error('O contexto está vazio ou ultrapassa o limite.'), { status: 400 });
+  if (!source || source.length > (isQuestion ? 9000 : 4300)) throw Object.assign(new Error('O contexto está vazio ou ultrapassa o limite.'), { status: 400 });
   return { field, source, isQuestion };
 }
 

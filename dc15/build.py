@@ -57,6 +57,14 @@ revised = [
     ("JSON.stringify([dcGuidanceSignature(e),DC_GUIDANCE_VERSION])",
      "JSON.stringify([dcGuidanceSignature(e),DC_GUIDANCE_VERSION,'ppc-references-v2'])"),
 ]
+# Mudar valor, duração ou instruções não altera as questões: a conferência fica preservada.
+review_keeps=[
+    ("if(recent&&key!=='title'&&key!=='teacher')dcInvalidateItemReviews(e);","if(recent&&key==='discipline')dcInvalidateItemReviews(e);"),
+    ("'references','dcn','instructions','duration','target','purpose'].includes(key))dcInvalidateItemReviews(e)","'references','dcn','purpose'].includes(key))dcInvalidateItemReviews(e)"),
+]
+for before, after in review_keeps:
+    if base.count(before)!=1: raise ValueError('Regra de conferência das questões não encontrada.')
+    base=base.replace(before,after,1)
 for before, after in revised:
     if before in base:
         base=base.replace(before,after,1)
@@ -93,7 +101,7 @@ def plan(m):
     return m[1]+base64.b64encode(inner.encode()).decode()+m[3]
 html,n=re.subn(pattern,plan,base)
 if n!=1: raise ValueError('Esperado um único módulo de planos')
-html=inject(html,['question-standards.js','model.js','bank.js','imports.js','questions-focus.js','dialog-viewport.js','references.js','output-review.js','assessment-analysis.js','question-authoring.js','ai-router.js'])
+html=inject(html,['question-standards.js','model.js','bank.js','word-reader.js','imports.js','materials.js','questions-focus.js','dialog-viewport.js','references.js','paper-puc.js','output-review.js','assessment-analysis.js','question-authoring.js','ai-router.js','paper-rules.js','ai-paste.js'])
 shutil.copytree(SRC,OUT,dirs_exist_ok=True)
 (OUT/'index.html').write_text(html,encoding='utf-8')
 (OUT/'referencias').mkdir(exist_ok=True)

@@ -30,3 +30,15 @@ Consulte `docs/referencias/Docente_Conectado_Detalhamento_do_Sistema_v2.md` para
 ## Atualização v15
 
 Consulte [melhorias, formato de uso e testes da v15](MELHORIAS_V15.md). O GitHub Pages publica a pasta de saída `dist/` montada a partir de `docs/` e `dc15/`, após validação. A importação local é de texto (DOCX e PDF selecionável); não há OCR. Nenhuma API de IA paga é necessária.
+
+## Atualização de dezembro de 2026: ciclo com IA gratuita e modelo de prova
+
+- **Pedido curto e resposta colada (QA-01, QA-02, QA-03).** O professor copia o pedido, usa a IA de sua preferência e cola a resposta inteira. O sistema separa as questões, mostra a prévia e gera um pedido de correção para as incompletas (`dc15/ai-paste.js`). O pedido detalhado continua disponível.
+- **4 ou 5 alternativas** nas questões objetivas, à escolha do professor.
+- **Materiais da disciplina.** Até 8 arquivos PDF, DOCX, PPTX ou TXT, lidos no navegador; entram no pedido os trechos mais próximos dos conteúdos (`dc15/materials.js`, `dc15/word-reader.js`).
+- **Modelo institucional (QA-05).** Times New Roman 11, margens 1,5/1,5/1,5/2,5 cm, duas colunas e rodapé com curso, período e turno. Há um tipo para prova da disciplina e outro para Avaliação Interdisciplinar, com capa e questões de percepção (`dc15/paper-puc.js`). Discursivas seguem o Enade: itens com valor, padrão de resposta e até 15 linhas.
+- **Gabarito protegido (QA-06).** Marcas como “(correta)” bloqueiam a versão do aluno. Alternativas destacadas em um Word importado vão só para o gabarito do professor (`dc15/paper-rules.js`).
+- **Conferência preservada.** Mudar valor, duração ou instruções não apaga a revisão das questões.
+- **Endpoint de IA.** Corrigido o caminho do módulo compartilhado, que impedia a função de iniciar.
+
+Planos de Ensino e Questões/Avaliações continuam independentes.

@@ -15,7 +15,7 @@
   progress('Consultando o roteador de modelos gratuitos…');
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),48000);
   try{
-   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({field,source:String(source||'').slice(0,4300),excludeModels}),signal:ctl.signal,cache:'no-store'});
+   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({field,source:String(source||'').slice(0,field==='Questão para avaliação'?9000:4300),excludeModels}),signal:ctl.signal,cache:'no-store'});
    const payload=await response.json().catch(()=>({}));
    if(!response.ok)throw Error(payload.error||'Serviço de IA em nuvem indisponível.');
    if(!payload.text||typeof payload.text!=='string')throw Error('O serviço não retornou uma resposta válida.');

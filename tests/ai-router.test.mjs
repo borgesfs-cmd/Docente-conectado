@@ -38,7 +38,7 @@ test('roteador aceita todos os campos do plano que recebem sugestão com IA',asy
   const result=await routeGeneration({field,source:'Contexto acadêmico fictício.'},'server-secret',fakeFetch);
   assert.equal(result.text,'Proposta editável.');
  }
- assert.equal(seen.length,7);assert.equal(seen.at(-1).max_tokens,320);
+ assert.equal(seen.length,7);assert.equal(seen.at(-1).max_tokens,560);
 });
 
 test('alternativa não repete modelos quando todos já foram tentados',async()=>{

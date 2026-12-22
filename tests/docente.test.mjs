@@ -44,7 +44,7 @@ test('sugestão por seção: não sobrescreve antes da confirmação',async t=>{
  assert.equal(await f.locator('#dc15_original').inputValue(),'Texto original.');
  await f.locator('#dc15_draft').fill('Versão revisada pelo docente.');
  assert.equal(await f.evaluate(()=>current().content),'Texto original.');
- await f.getByRole('button',{name:'Aplicar somente este campo'}).click();
+ await f.getByRole('button',{name:'Salvar e aplicar neste campo'}).click();
  assert.equal(await f.evaluate(()=>current().content),'Versão revisada pelo docente.');
 });
 test('objetivos: editar uma sugestão marca para salvar e aplica ao plano',async t=>{
@@ -65,6 +65,7 @@ function pdf(){
 }
 test('PDF e DOCX locais, prévia preservada, Word sem gabarito na versão discente',async t=>{
  const p=await start(t,true);
+ await p.getByText('Colar ou recortar um trecho específico (opcional)').click();
  await p.locator('#dcRefText').fill('Texto anterior.');
  await p.locator('#dcRefPdf').setInputFiles({name:'ficticio.pdf',mimeType:'application/pdf',buffer:pdf()});
  await p.locator('#dcRefStatus textarea').waitFor();
@@ -348,7 +349,9 @@ test('IA no plano gera uma sugestão editável de objetivo e salva somente após
  const p=await start(t),f=p.frames()[1];await f.getByRole('button',{name:'+ Criar plano'}).click();
  await f.evaluate(()=>{Object.assign(current(),{ementa:'Análise de processos psicológicos e intervenção.'});go('objetivos');window.parent.dc15LastAIModel='modelo-de-teste';window.parent.dc15RunLocalModel=async(field,source)=>{window.parent.__aiCall={field,source};return 'Analisar criticamente os fundamentos da intervenção psicológica.'}});
  await f.getByRole('button',{name:'Ver sugestões editáveis'}).first().click();
+ await f.locator('#dc15ObjectiveAIInstruction').fill('Enfatizar a análise crítica.');
  await f.getByRole('button',{name:'Sugerir objetivo com IA'}).click();
+ await f.getByText(/Resposta de modelo-de-teste/).waitFor();
  await f.getByRole('button',{name:'Salvar alterações nos objetivos'}).click();
  const result=await f.evaluate(()=>({text:goalText(current().generalObjectives[0]),call:window.parent.__aiCall}));
  assert.equal(result.text,'Analisar criticamente os fundamentos da intervenção psicológica.');
@@ -361,8 +364,8 @@ test('IA em questões gera JSON editável, valida e acrescenta item ao banco',as
  await p.evaluate((value)=>{window.__aiResponse=value;render()},question);
  await p.locator('[data-step="2"]').click();
  await p.locator('[data-step="0"]').click();
- await p.getByRole('button',{name:'Gerar rascunho automaticamente'}).click();
- await p.locator('#dc15LocalQuestionJSON').waitFor();
+ await p.getByRole('button',{name:'Gerar rascunho com IA'}).click();
+ await p.locator('#dc15QuestionPreview article').waitFor();
  await p.getByRole('button',{name:'Validar e acrescentar ao banco'}).click();
  assert.equal(await p.evaluate(()=>exam().items.length),1);
  const call=await p.evaluate(()=>window.__aiCall);assert.equal(call.field,'Questão para avaliação');assert.match(call.source,/Interpretação de resultados/);
