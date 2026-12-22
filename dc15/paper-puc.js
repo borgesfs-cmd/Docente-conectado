@@ -196,7 +196,7 @@
   const copyPara=el=>para(run(el.textContent,{bold:!!el.closest('.exam-command')&&!!el.querySelector('strong'),size:el.classList.contains('source')||el.classList.contains('exam-ai-note')?18:22}),{align:el.classList.contains('center')?'center':el.classList.contains('source')?'right':el.textContent.includes('\n')?'left':'both',hang:el.classList.contains('hang')?340:0,keep:!!el.closest('.exam-command')});
   async function walk(el,wide=true){
    const c=el.classList,tag=el.tagName;
-   if(tag==='HEADER'){const text=[...el.querySelector('div').children].map(x=>dcWP(x.textContent.replace(/\u00a0/g,' '),{kind:'label'})).join('');return dcWTable([[await img(el.querySelector('img'),105.6,150,'left'),text]],[1850,W-1850],'header').replace(/<w:tblBorders>[\s\S]*?<\/w:tblBorders>/,'')+para('',{after:60});}
+   if(tag==='HEADER'){const text=[...el.querySelector('div').children].map(x=>dcWP(x.textContent.replace(/\u00a0/g,' '),{kind:'label'})).join('');return dcWTable([[await img(el.querySelector('img'),105.6,150,'left'),text]],[2080,W-2080],'header').replace(/<w:tblBorders>[\s\S]*?<\/w:tblBorders>/,'')+para('',{after:60});}
    if(c.contains('exam-foot'))return '';
    if(c.contains('exam-title'))return dcWP(el.querySelector('h1').textContent,{kind:'title'})+(el.querySelector('.exam-version')?dcWP('VERSÃO DO PROFESSOR',{kind:'label',bold:true}):'');
    if(c.contains('paper-meta'))return dcWP([...el.children].map(x=>x.textContent).join('     '),{kind:'label'});

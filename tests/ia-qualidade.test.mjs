@@ -67,3 +67,13 @@ test('plano: proposta da IA só entra após aplicar, informa o uso e a ementa qu
  await f.getByRole('button',{name:'Revisar e aplicar'}).click();await f.getByRole('button',{name:'Usar este texto'}).click();
  const x=await f.evaluate(()=>[current().content,current().aiText]);assert.match(x[0],/Unidade 1 — Exame do estado mental\n• Consciência/);assert.match(x[1],/elaborado com apoio de inteligência artificial/);
 });
+test('importação do plano separa campos da mesma linha e aceita texto colado quando o PDF é imagem',async t=>{
+ const {p}=await start(t,false),f=p.frameLocator('#planFrame');
+ await f.locator('#pdfImportFile').setInputFiles({name:'digitalizado.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n2 0 obj\n<</Type/Pages/Kids[3 0 R]/Count 1>>\nendobj\n3 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 99 99]>>\nendobj\ntrailer\n<</Root 1 0 R>>\n')});
+ await f.locator('#planPaste').fill('PLANO DE ENSINO\nSemestre: 2026/2 Curso: PSICOLOGIA\nDisciplina: ABC1234 - DISCIPLINA FICTÍCIA   Turma: A01 Subturma(s): A01 Todas\nProfessor(a): DOCENTE FICTÍCIO\nEMENTA: Primeiro tema. Segundo tema.\n2. Objetivos Gerais\nCompreender. Curso: não separar aqui.');
+ await f.getByRole('button',{name:'Conferir o texto colado'}).click();
+ const v=await f.locator('body').evaluate(()=>Object.fromEntries(['code','name','teacher','course','semester','classroom','ementa','general'].map(k=>[k,document.getElementById('pdf_'+k)?.value])));
+ assert.deepEqual(v,{code:'ABC1234',name:'DISCIPLINA FICTÍCIA',teacher:'DOCENTE FICTÍCIO',course:'PSICOLOGIA',semester:'2026/2',classroom:'A01',ementa:'Primeiro tema. Segundo tema.',general:'Compreender. Curso: não separar aqui.'});
+ await f.getByRole('button',{name:'Criar plano com os campos selecionados'}).first().click();
+ assert.equal(await f.locator('body').evaluate(()=>current().name),'DISCIPLINA FICTÍCIA');
+});

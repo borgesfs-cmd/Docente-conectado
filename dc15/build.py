@@ -103,7 +103,7 @@ def plan(m):
     law_before='A mediação pedagógica e as decisões avaliativas permanecerão sob responsabilidade docente.\';'
     if law_before not in decoded: raise ValueError('Texto-base de IA não encontrado no módulo do plano.')
     decoded=decoded.replace(law_before,'A mediação pedagógica e as decisões avaliativas permanecerão sob responsabilidade docente, conforme a Resolução CNE/CP nº 1/2026.\';',1)
-    inner=inject(decoded,['calendar.js','pedagogy.js','imports-plan.js','focus.js','dialog-viewport-plan.js','references.js','plan-ai.js'])
+    inner=inject(decoded,['calendar.js','pedagogy.js','imports-plan.js','focus.js','dialog-viewport-plan.js','references.js','plan-ai.js','plan-import.js'])
     return m[1]+base64.b64encode(inner.encode()).decode()+m[3]
 html,n=re.subn(pattern,plan,base)
 if n!=1: raise ValueError('Esperado um único módulo de planos')
