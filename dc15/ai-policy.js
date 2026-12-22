@@ -22,7 +22,9 @@
  if(window.DCGuide){window.DCGuide.detailsHTML=dcGuidanceDetailsHTML;window.DCGuide.welcomeHTML=dcWelcomeHTML;window.DCGuide.showWelcome=dcShowWelcome;}
  const notice='Questões elaboradas com apoio de inteligência artificial e revisadas pelo professor responsável ('+REF+').';
  function used(e,p){if(p.aiNotice==='nao')return [];if(p.sourceMode==='bank')return e.items.map((q,i)=>q.aiProvider?i+1:0).filter(Boolean);return p.aiNotice==='sim'?[0]:[];}
+ const own='Prova elaborada pelo professor responsável, sem uso de inteligência artificial. O sistema Docente Conectado foi usado somente para a diagramação.';
  function declaration(e,p){
+  if(p.sourceMode==='text'&&p.aiNotice==='professor')return own;
   const n=used(e,p);if(!n.length)return '';if(p.sourceMode!=='bank'||n.length===e.items.length)return notice;
   const list=n.length===1?'A questão '+n[0]+' foi elaborada':'As questões '+n.slice(0,-1).join(', ')+' e '+n.at(-1)+' foram elaboradas';
   return list+' com apoio de inteligência artificial e revisada'+(n.length===1?'':'s')+' pelo professor responsável ('+REF+').';

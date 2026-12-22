@@ -59,6 +59,8 @@ revised = [
 ]
 # Textos que descreviam a versão sem IA integrada.
 outdated=[
+    ('Concepção: Flávio da Silva Borges · © 2026. Todos os direitos reservados.','Autoria e concepção: Flávio da Silva Borges · © 2026 Flávio da Silva Borges. Todos os direitos reservados.'),
+    ('Concepção: Flávio da Silva Borges.">','Autoria: Flávio da Silva Borges. Todos os direitos reservados."><meta name="author" content="Flávio da Silva Borges"><meta name="copyright" content="© 2026 Flávio da Silva Borges. Todos os direitos reservados.">'),
     ('<strong>O prompt prepara o pedido; as questões serão produzidas no GPT.</strong>','<strong>Toda questão feita com IA precisa da sua revisão.</strong>'),
     ('A elaboração e a revisão por IA são preparadas em um texto para copiar ao chat. Não há geração automática por IA dentro deste HTML.','As questões podem vir da IA do sistema, da sua própria IA ou ser escritas por você. Todas passam pela sua conferência.'),
     ('Esta etapa é opcional. Depois de revisar as questões produzidas no chat, você pode cadastrá-las, imprimir as versões e guardar um backup.','Aqui ficam as questões que você guardou. Revise cada uma, monte a prova e guarde uma cópia de segurança.'),
@@ -120,7 +122,7 @@ def plan(m):
     return m[1]+base64.b64encode(inner.encode()).decode()+m[3]
 html,n=re.subn(pattern,plan,base)
 if n!=1: raise ValueError('Esperado um único módulo de planos')
-html=inject(html,['question-standards.js','model.js','bank.js','word-reader.js','imports.js','materials.js','questions-focus.js','dialog-viewport.js','references.js','paper-puc.js','output-review.js','assessment-analysis.js','question-authoring.js','ai-router.js','paper-rules.js','ai-paste.js','ai-policy.js','ai-generate.js','guide-questions.js'])
+html=inject(html,['question-standards.js','model.js','bank.js','word-reader.js','imports.js','materials.js','questions-focus.js','dialog-viewport.js','references.js','paper-puc.js','output-review.js','assessment-analysis.js','question-authoring.js','ai-router.js','paper-rules.js','ai-paste.js','ai-policy.js','ai-generate.js','integrity.js','guide-questions.js'])
 shutil.copytree(SRC,OUT,dirs_exist_ok=True)
 (OUT/'index.html').write_text(html,encoding='utf-8')
 (OUT/'referencias').mkdir(exist_ok=True)

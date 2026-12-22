@@ -2,7 +2,7 @@
    margens 1,5/1,5/1,5/2,5 cm, duas colunas) e discursivas no formato do Enade. */
 (() => {
  'use strict';
- Object.assign(dcProofDefaults,{model:'disciplina',columns:'2',module:'',shift:'',general:'0',perception:'sim',lines:'15',aiNotice:'auto'});
+ Object.assign(dcProofDefaults,{model:'disciplina',columns:'2',module:'',shift:'',general:'0',perception:'sim',lines:'15',aiNotice:'auto',sourceHash:''});
  const s=v=>String(v??'').trim();
  const num=v=>Number(String(v).replace(',','.'));
  const br=v=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:4}).format(num(v));
@@ -88,9 +88,18 @@
   let key='';if(teacher){const m=dcPaperItem(q,i,true).match(/<div class="paper-key">[\s\S]*<\/div>/);if(m)key=m[0].replace('Resposta esperada:','Padrão de resposta:');}
   return '<section class="exam-item '+(open?'exam-open':'')+'">'+title(i+1,open,tagFor(p,i+1),isAI(p)?'':points(q.points))+copy(q.stem)+assets+(q.command?'<div class="exam-command">'+copy(q.command)+'</div>':'')+options(alts)+(open&&!teacher?answers(p):'')+key+'</section>';
  };
+ /* Figuras e tabelas importadas ficam na posição que tinham no arquivo: [FIGURA 1], [TABELA 1]. */
+ const slot=/^\s*\[((?:FIGURA|TABELA) \d+)\]\s*$/;
+ const placed=a=>a.type==='table'?dcAssetFigure({...a,caption:'\u0000'}).replace(/<figcaption>[\s\S]*?<\/figcaption>/,''):dcAssetFigure(a);
+ function flow(text,assets){
+  let out='',buf=[];const flush=()=>{out+=copy(buf.join('\n'));buf=[];};
+  for(const l of String(text||'').split('\n')){const m=l.match(slot);if(!m){buf.push(l);continue;}flush();const a=assets.find(x=>x.ref===m[1]);if(a)out+=placed(a);}
+  flush();return out;
+ }
+ const refs=text=>[...String(text||'').matchAll(/^\s*\[((?:FIGURA|TABELA) \d+)\]\s*$/gm)].map(m=>m[1]);
  dcProText=function(e,p,teacher=false){
   const r=dcProLines(p.body),intro=r.intro?'<div class="exam-intro">'+copy(r.intro)+'</div>':'';
-  return intro+r.items.map(q=>'<section class="exam-item '+(q.open?'exam-open':'')+'">'+title(q.num,q.open,q.tag||tagFor(p,q.num),isAI(p)?'':points(q.points))+copy(q.lines.join('\n'))+dcAssetsFor(e,q.num).map(dcAssetFigure).join('')+options(q.alts.map(a=>[a.label,a.lines.join(' ').trim()]))+(q.open&&!teacher?answers(p):'')+'</section>').join('');
+  return intro+r.items.map(q=>'<section class="exam-item '+(q.open?'exam-open':'')+'">'+title(q.num,q.open,q.tag||tagFor(p,q.num),isAI(p)?'':points(q.points))+(()=>{const xs=dcAssetsFor(e,q.num),used=refs([...q.lines,...q.alts.flatMap(a=>a.lines)].join('\n')),late=q.alts.flatMap(a=>a.lines.filter(l=>slot.test(l)));return flow(q.lines.join('\n'),xs)+xs.filter(a=>!a.ref||!used.includes(a.ref)).map(a=>a.ref?placed(a):dcAssetFigure(a)).join('')+options(q.alts.map(a=>[a.label,a.lines.filter(l=>!slot.test(l)).join(' ').trim()]))+flow(late.join('\n'),xs);})()+(q.open&&!teacher?answers(p):'')+'</section>').join('');
  };
  function kinds(e,p){return p.sourceMode==='bank'?e.items.map(q=>({open:q.type!=='Objetiva',letters:q.type==='Objetiva'?q.alternatives.filter(v=>v.trim()).length:0})):dcProLines(p.body).items.map(q=>({open:q.open,letters:q.alts.length}));}
  const footerText=(e,p)=>[e.course,s(p.module)||s(e.period),s(p.shift)||(isAI(p)?'':dcHeaderGroup(e,p))].map(s).filter((v,i,a)=>v&&a.indexOf(v)===i).join(' – ').toUpperCase();

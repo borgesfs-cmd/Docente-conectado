@@ -52,7 +52,7 @@
  const openBefore=dcProofOpen;
  dcProofOpen=function(){
   openBefore();const p=dcProof(),grid=$('dcModalBody').querySelector('.grid');if(!grid)return;
-  grid.insertAdjacentHTML('beforebegin','<div class="grid" id="dc15ModelFields">'+select('model','Tipo de prova',[['disciplina','Prova da disciplina (N1 ou N2)'],['ai','Avaliação Interdisciplinar / Teste de Progresso']])+select('columns','Distribuição na página',[['2','Duas colunas (modelo institucional)'],['1','Uma coluna']],'Questões discursivas ocupam a largura toda.')+dcProofField('module','Período ou módulo (rodapé)',p.module)+dcProofField('shift','Turno (rodapé)',p.shift)+'<div data-dc15-only-ai>'+dcProofField('general','Quantas questões iniciais são de Formação Geral',p.general,'number')+'</div><div data-dc15-only-ai>'+select('perception','Questões de percepção da prova',[['sim','Incluir as 5 questões do modelo'],['nao','Não incluir']])+'</div>'+select('aiNotice','Informar aos estudantes o apoio de IA',[['auto','Sim, quando houver questão feita com IA'],['sim','Sim, nesta prova'],['nao','Não na prova; informarei por outro meio']],'A Resolução CNE/CP nº 1/2026 exige que o uso seja informado (arts. 13 e 14).')+dcProofField('lines','Linhas por resposta discursiva (Enade: até 15)',p.lines,'number')+'</div>');
+  grid.insertAdjacentHTML('beforebegin','<div class="grid" id="dc15ModelFields">'+select('model','Tipo de prova',[['disciplina','Prova da disciplina (N1 ou N2)'],['ai','Avaliação Interdisciplinar / Teste de Progresso']])+select('columns','Distribuição na página',[['2','Duas colunas (modelo institucional)'],['1','Uma coluna']],'Questões discursivas ocupam a largura toda.')+dcProofField('module','Período ou módulo (rodapé)',p.module)+dcProofField('shift','Turno (rodapé)',p.shift)+'<div data-dc15-only-ai>'+dcProofField('general','Quantas questões iniciais são de Formação Geral',p.general,'number')+'</div><div data-dc15-only-ai>'+select('perception','Questões de percepção da prova',[['sim','Incluir as 5 questões do modelo'],['nao','Não incluir']])+'</div>'+select('aiNotice','Nota sobre uso de IA na prova',[['auto',p.sourceMode==='text'?'Escolha uma opção':'Automática: informa quando houver questão feita com IA'],['professor','Prova elaborada pelo professor, sem IA'],['sim','Houve apoio de IA nesta prova'],['nao','Não informar na prova']],'A Resolução CNE/CP nº 1/2026 exige que o uso seja informado (arts. 13 e 14).')+dcProofField('lines','Linhas por resposta discursiva (Enade: até 15)',p.lines,'number')+'</div>');
   for(const k of ['model','columns','perception','aiNotice'])$('paper_'+k).value=p[k];
   sync();
  };
@@ -66,7 +66,7 @@
  };
  function apply(){
   const p=dcProof(),r=separate(p.body);if(!r.count)return 0;
-  p.key=mergeKey(p.key,r.key);p.body=r.body;dcProofReset(p);persist();
+  const same=p.sourceHash&&p.sourceHash===DC15Integrity.hash(p.body);p.key=mergeKey(p.key,r.key);p.body=r.body;if(same)p.sourceHash=DC15Integrity.hash(p.body);dcProofReset(p);persist();
   if($('paper_body'))$('paper_body').value=p.body;if($('paper_key'))$('paper_key').value=p.key;return r.count;
  }
  document.addEventListener('click',ev=>{
@@ -88,7 +88,9 @@
    if(r.key.length)notes.push(r.key.length+' resposta(s) destacada(s) no arquivo irão só para o gabarito do professor.');
    if(r.cover)notes.push('A capa foi retirada, porque o modelo gera uma nova.');
    if(r.perception)notes.push('As questões de percepção serão as do modelo.');
+   const pics=r.assets.filter(a=>a.type==='image').length,tabs=r.assets.length-pics;if(pics||tabs)notes.push([pics?pics+' figura(s)':'',tabs?tabs+' tabela(s)':''].filter(Boolean).join(' e ')+' trazida(s) do arquivo; no texto, cada uma aparece como [FIGURA 1] ou [TABELA 1], e a posição pode ser mudada.');
    if(r.figures.length)notes.push('Há figuras a reinserir nas questões '+r.figures.join(', ')+'.');
+   if(r.boxes.length)notes.push('Atenção: há texto dentro de caixas do Word, que não foi incluído. Copie-o para o lugar certo: “'+r.boxes.join('” · “').slice(0,600)+'”.');
    p.textContent=notes.join(' ')+' Confira o texto abaixo antes de usar.';
    const label=document.createElement('label');label.textContent='Prévia do texto extraído';const area=document.createElement('textarea');area.rows=8;area.maxLength=95000;area.value=r.text;label.append(area);
    const use=document.createElement('button');use.type='button';use.className='primary';use.textContent='Usar texto da prévia';
@@ -99,7 +101,10 @@
     if($('paper_body').value!==before){toast('O rascunho mudou depois da seleção. Reabra o arquivo para preservar essas mudanças.');return;}
     if(before.trim()&&!confirm('Substituir o texto atual pelo texto conferido na prévia?'))return;
     const q=dcProof(e);q.body=text;q.key=mergeKey(before.trim()?'':q.key,r.key);if(r.isAI){q.model='ai';q.perception=r.perception?'sim':q.perception;}
-    dcProofReset(q);persist();$('paper_body').value=q.body;$('paper_key').value=q.key;if($('paper_model'))$('paper_model').value=q.model;if($('paper_perception'))$('paper_perception').value=q.perception;sync();
+    const parts=r.assets.filter(a=>text.includes('['+a.ref+']')).map((a,i)=>({...a,id:'w'+Date.now().toString(36)+i,scope:'text',caption:'',source:''}));
+    const kept=(Array.isArray(e.paperAssets)?e.paperAssets:[]).filter(a=>!(a.scope==='text'&&(a.ref||before.trim())));e.paperAssets=[...kept,...parts].slice(0,16);
+    q.sourceHash=DC15Integrity.hash(r.text);if(q.aiNotice!=='auto')q.aiNotice='auto';if($('paper_aiNotice'))$('paper_aiNotice').value='auto';
+    dcProofReset(q);persist();if($('assetList'))$('assetList').innerHTML=dcProAssetList();$('paper_body').value=q.body;$('paper_key').value=q.key;if($('paper_model'))$('paper_model').value=q.model;if($('paper_perception'))$('paper_perception').value=q.perception;sync();
     status.textContent='Texto aplicado ao rascunho. Confira antes de usar.'+(r.figures.length?' Reinsira as figuras das questões '+r.figures.join(', ')+'.':'');$('paper_body').focus();
    };
   }catch(err){if(status.isConnected)status.textContent=String(err?.message||'Não foi possível ler o arquivo.');}

@@ -96,7 +96,7 @@ test('QA-06: resposta marcada bloqueia a versão do aluno e vai para o gabarito'
  const p=await start(t);
  const r=await p.evaluate(()=>{
   const e=exam(),d=dcProof(e);Object.assign(e,{course:'Psicologia',discipline:'D',teacher:'P',period:'A01',target:'5'});
-  Object.assign(d,{disciplineCode:'X1',academicTerm:'2027/1',date:'2027-04-05',reviewed:true,totalChecked:true,body:'1) Primeira pergunta? (2,0)\na) um\nb) dois (correta)\nc) três\n\nQuestão 2 - Segunda. Valor: 3,0\nA) x ✅\nB) y'});
+  Object.assign(d,{aiNotice:'professor',disciplineCode:'X1',academicTerm:'2027/1',date:'2027-04-05',reviewed:true,totalChecked:true,body:'1) Primeira pergunta? (2,0)\na) um\nb) dois (correta)\nc) três\n\nQuestão 2 - Segunda. Valor: 3,0\nA) x ✅\nB) y'});
   const before=dcPaperIssues(e,d,false),html=dcPaperArticle(e,d,false),s=DC15Rules.separate(d.body);d.body=s.body;
   return {before,leak:/correta|✅/.test(html),key:s.key,after:dcPaperIssues(e,d,false),items:dcProLines(d.body).items.map(q=>[q.num,q.points,q.alts.length]),clean:DC15Rules.scan('Assinale a alternativa correta:\nA) A resposta correta depende do caso.').length};
  });

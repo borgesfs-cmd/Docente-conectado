@@ -42,3 +42,11 @@ Consulte [melhorias, formato de uso e testes da v15](MELHORIAS_V15.md). O GitHub
 - **Endpoint de IA.** Corrigido o caminho do módulo compartilhado, que impedia a função de iniciar.
 
 Planos de Ensino e Questões/Avaliações continuam independentes.
+
+## Autoria
+
+© 2026 Flávio da Silva Borges. Todos os direitos reservados. Veja [AUTORIA.md](AUTORIA.md).
+
+## Prova pronta do professor
+
+Na importação, o sistema apenas diagrama: não reescreve questões. Figuras e tabelas simples do Word são trazidas na posição original, a prévia confere se todas as linhas estão na versão final e o professor declara como a prova foi elaborada (`dc15/integrity.js`).

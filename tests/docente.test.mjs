@@ -218,6 +218,7 @@ test('saída editável: aluno sem rótulo, versão docente separada e bloqueio d
  await p.locator('[data-paper="reviewed"]').check();
  await p.locator('[data-paper="totalChecked"]').check();
  await p.getByRole('button',{name:'Conferir prova para o aluno'}).click();
+ assert.equal(await p.locator('[data-paper-print=student]').count(),0);await p.getByLabel('Elaborei sem uso de IA').check();
  const student=await p.locator('#dcModalBody article').innerText();
  assert(!student.includes('Versão do estudante')&&!student.includes('Versão do aluno')&&!student.includes('MARCADOR DOCENTE'));
  assert.match(student,/Enunciado revisado/);
@@ -257,7 +258,7 @@ test('saída confere numeração contínua e limites do semestre letivo',async t
  const p=await start(t,true);
  const got=await p.evaluate(()=>{
   const e=exam(),q=dcProof(e);Object.assign(e,{discipline:'Disciplina fictícia',teacher:'Docente fictício',period:'A01',target:'10'});
-  Object.assign(q,{disciplineCode:'EX03',academicTerm:'2027/1',date:'2027-08-04',body:'Questão 01 (5 pontos)\nEnunciado um.\n\nQuestão 03 (5 pontos)\nEnunciado três.',reviewed:true,totalChecked:true});
+  Object.assign(q,{aiNotice:'professor',disciplineCode:'EX03',academicTerm:'2027/1',date:'2027-08-04',body:'Questão 01 (5 pontos)\nEnunciado um.\n\nQuestão 03 (5 pontos)\nEnunciado três.',reviewed:true,totalChecked:true});
   const a=dcPaperIssues(e,q,false);
   q.body='Questão 01 (5 pontos)\nUm.\n\nQuestão 01 (5 pontos)\nDois.';q.date='2027-07-01';const b=dcPaperIssues(e,q,false);
   q.body='Questão 01 (5 pontos)\nUm.\n\nQuestão 02 (5 pontos)\nDois.';q.date='2027-08-04';q.academicTerm='2027/2';
