@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 let browser;before(async()=>{browser=await chromium.launch({executablePath:process.env.DC_CHROME||undefined});});after(async()=>{await browser?.close();});
 async function start(t,questions){
- const ctx=await browser.newContext();t.after(()=>ctx.close());const p=await ctx.newPage(),errors=[];p.setDefaultTimeout(7000);p.on('dialog',d=>d.accept());p.on('pageerror',e=>errors.push(e.message));
+ const ctx=await browser.newContext();t.after(()=>ctx.close());const p=await ctx.newPage(),errors=[];await p.setViewportSize({width:1100,height:900});p.setDefaultTimeout(7000);p.on('dialog',d=>d.accept());p.on('pageerror',e=>errors.push(e.message));
  await p.goto(new URL('../dist/index.html',import.meta.url).href);
  const ack=async()=>{if(await p.locator('#dcWelcomeCheck').isVisible()){await p.locator('#dcWelcomeCheck').check();await p.locator('#dcWelcomeModal button:visible').last().click();}};await ack();
  if(questions){await p.locator('#tab-questions').click();await ack();}return {p,errors};
@@ -25,7 +25,9 @@ test('assistente de questões acompanha os seis passos conforme o trabalho avan�
  assert.match(await g.innerText(),/PASSO 1 DE 6/i);await g.getByRole('button',{name:'Informar a disciplina'}).click();await p.waitForFunction(()=>document.activeElement?.id==='e_discipline');
  await p.evaluate(()=>{const e=exam();Object.assign(e,{discipline:'D',content:'tema um; tema dois'});persist();render();});
  assert.match(await g.innerText(),/PASSO 2 DE 6/i);await g.getByRole('button',{name:'Já escolhi, continuar'}).click();assert.match(await g.innerText(),/PASSO 3 DE 6/i);
+ assert(await p.evaluate(()=>{const m=document.getElementById('qMain').getBoundingClientRect();return [...document.querySelectorAll('.qp-format')].every(x=>x.getBoundingClientRect().right<=m.right+1);}));
  await p.evaluate(()=>{exam().aiQuestions=[{saved:false,row:{enunciado:'E',comando:'C',tipo:'Discursiva',pontos:1},spec:{tipo:'Discursiva'},report:{}}];render();});assert.match(await g.innerText(),/PASSO 4 DE 6/i);
+ await p.evaluate(()=>{exam().aiQuestions=[];render();});assert.match(await g.innerText(),/PASSO 3 DE 6/i);await p.evaluate(()=>{exam().aiQuestions=[{saved:false}];document.getElementById('qMain').append(document.createElement('i'));});await p.waitForFunction(()=>/passo 4 de 6/i.test(document.getElementById('dc15QGuide').textContent));
  const s=await p.evaluate(()=>{const e={id:'z',discipline:'D',content:'c',aiQuestions:[{saved:true}],items:[{checks:{}}]};const a=DC15QuestionGuide.state(e);for(const [k] of criteria)e.items[0].checks[k]=true;return [a.done.indexOf(false),a.pending,DC15QuestionGuide.state(e).done.indexOf(false)];});assert.deepEqual(s,[4,1,5]);
  await g.locator('[data-i="4"]').click();assert.equal(await p.evaluate(()=>step),2);
  await g.getByRole('button',{name:'Ocultar'}).click();await g.getByRole('button',{name:'Mostrar o assistente'}).click();assert.deepEqual(errors,[]);
