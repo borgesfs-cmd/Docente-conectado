@@ -103,7 +103,7 @@ export async function runTask(body,key,fetchImpl=fetch){
  const task=buildTask(body);
  if(!key)throw Object.assign(new Error('A chave da Groq não está configurada no servidor.'),{status:503});
  const models=TASK_MODELS[task.role].filter(m=>task.role!=='revisor'||m!==task.autor),end=Date.now()+46000;
- let wait=0,last='';
+ let wait=0,last='';const limits=[];
  for(const model of models){
   const left=end-Date.now();if(left<6000)break;
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),Math.min(40000,left-1000));
@@ -111,7 +111,7 @@ export async function runTask(body,key,fetchImpl=fetch){
    const res=await fetchImpl(ENDPOINT,{method:'POST',signal:ctl.signal,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model,messages:[{role:'system',content:task.system},{role:'user',content:task.user}],max_completion_tokens:task.role==='revisor'?2800:4600,temperature:task.role==='revisor'?.2:.6,reasoning_effort:'medium',include_reasoning:false,response_format:{type:'json_schema',json_schema:{name:task.schema,strict:true,schema:SCHEMAS[task.schema]}}})});
    if(!res.ok){
     const err=await res.json().catch(()=>({}));last=String(err?.error?.message||'HTTP '+res.status).replace(/org_\w+/g,'org').slice(0,180);
-    if(res.status===429){const s=seconds(res.headers?.get?.('retry-after'))||seconds(last.match(/try again in ([\dhms.]+)/i)?.[1])||30;wait=wait?Math.min(wait,s):s;if(task.role==='autor'&&model===models[0]&&s<=75)throw Object.assign(new Error('O limite gratuito da Groq foi atingido por enquanto.'),{status:429,retryAfter:Math.ceil(s)});}
+    if(res.status===429){const s=seconds(res.headers?.get?.('retry-after'))||seconds(last.match(/try again in ([\dhms.]+)/i)?.[1])||30;wait=wait?Math.min(wait,s):s;const kind=/per day|TPD|RPD/i.test(last)?'dia':/per minute|TPM|RPM/i.test(last)?'minuto':'outro';limits.push(model.split('/').pop()+':'+kind+':'+Math.ceil(s)+'s');if(kind==='minuto'&&task.role==='autor'&&model===models[0]&&s<=60&&body.espera!==false)throw Object.assign(new Error('O limite gratuito da Groq foi atingido por enquanto.'),{status:429,retryAfter:Math.ceil(s),limits});}
     console.warn('[dc15-ai-task]',{task:body.task,model,status:res.status});continue;
    }
    const data=await res.json(),choice=data.choices?.[0];if(choice?.finish_reason==='length')throw new Error('resposta incompleta');
@@ -119,6 +119,6 @@ export async function runTask(body,key,fetchImpl=fetch){
   }catch(e){if(e.status===429)throw e;last=e?.name==='AbortError'?'tempo esgotado':String(e?.message||'falha').slice(0,120);console.warn('[dc15-ai-task]',{task:body.task,model,name:String(e?.name||'Error').slice(0,30)});}
   finally{clearTimeout(timer);}
  }
- if(wait)throw Object.assign(new Error('O limite gratuito da Groq foi atingido por enquanto.'),{status:429,retryAfter:Math.ceil(wait)});
+ if(wait)throw Object.assign(new Error('O limite gratuito da Groq foi atingido por enquanto.'),{status:429,retryAfter:Math.ceil(wait),limits});
  throw Object.assign(new Error('A IA não concluiu esta etapa ('+last+').'),{status:502});
 }

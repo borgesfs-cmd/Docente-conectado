@@ -160,7 +160,7 @@ export default async function handler(req, res) {
       return json(res, 200, await runTask(req.body, groqKey), responseOrigin);
     } catch (error) {
       const status = [400, 429, 503].includes(error.status) ? error.status : 502;
-      return json(res, status, { error: error.message, ...(error.retryAfter ? { retryAfter: error.retryAfter } : {}) }, responseOrigin);
+      return json(res, status, { error: error.message, ...(error.retryAfter ? { retryAfter: error.retryAfter, limits: error.limits || [] } : {}) }, responseOrigin);
     }
   }
   if (!key && !groqKey) return json(res, 503, { error: 'Geração em nuvem ainda não está configurada.' }, responseOrigin);

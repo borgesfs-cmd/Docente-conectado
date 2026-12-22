@@ -35,7 +35,7 @@
   for(let tries=0;;tries++){
    if(signal?.aborted)throw Error('Geração interrompida.');
    let response,data={};
-   try{response=await fetch(window.DC15_AI_ROUTER_URL||'/api/ai/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task,payload}),signal,cache:'no-store'});data=await response.json().catch(()=>({}));}
+   try{response=await fetch(window.DC15_AI_ROUTER_URL||'/api/ai/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task,payload,espera:tries<2}),signal,cache:'no-store'});data=await response.json().catch(()=>({}));}
    catch(e){if(signal?.aborted)throw Error('Geração interrompida.');if(tries>=2)throw Error('Sem conexão com o serviço de IA.');await sleep(3000,signal);continue;}
    if(response.ok&&data.result){window.dc15LastAIModel=data.model;window.dc15LastAIProvider='groq';return data;}
    if(response.status===429){
