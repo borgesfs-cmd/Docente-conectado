@@ -77,7 +77,7 @@ async function callModel(endpoint, model, field, source, isQuestion, apiKey, fet
           { role: 'system', content: systemMessage(isQuestion, field) },
           { role: 'user', content: `Campo: ${field}\nContexto:\n${source}` }
         ],
-        ...(endpoint === GROQ ? { max_completion_tokens: isQuestion ? 3800 : 2600, reasoning_effort: 'low', include_reasoning: false } : { max_tokens: isQuestion ? 1600 : field === 'Apresentação das metodologias ativas' ? 900 : 560 }),
+        ...(endpoint === GROQ ? { max_completion_tokens: isQuestion ? 3800 : 2600, reasoning_effort: 'low', include_reasoning: false } : { max_tokens: isQuestion ? 2600 : field === 'Apresentação das metodologias ativas' ? 900 : 560 }),
         temperature: isQuestion ? 0.35 : 0.25,
         stream: false
       })
@@ -106,8 +106,8 @@ export async function routeGeneration(body, apiKey, fetchImpl = fetch, groqApiKe
   const candidates = MODELS.filter(model => !excluded.has(model));
   const failures = [];
   const deadline = Date.now() + 42000;
-  // Prefer the independent Groq free tier when its server-side key is set.
-  // Gateway models remain available as a fallback; no provider key reaches the browser.
+  // Provider order: Groq, then Vercel AI Gateway.
+  // Provider keys stay in server-side environment variables and never reach the browser.
   const routes = [
     ...(groqApiKey ? GROQ_MODELS.filter(model => !excluded.has(model)).map(model => ({ endpoint: GROQ, model, key: groqApiKey, provider: 'groq' })) : []),
     ...(apiKey ? candidates.map(model => ({ endpoint: GATEWAY, model, key: apiKey, provider: 'vercel-ai-gateway' })) : [])
@@ -126,13 +126,7 @@ export async function routeGeneration(body, apiKey, fetchImpl = fetch, groqApiKe
       failures.push({ model, status, name: String(error?.name || 'Error').slice(0, 40), message: String(error?.message || '').slice(0, 160) });
       // Never log the prompt, response body, credentials, or user content.
       console.warn('[dc15-ai-router] model failed', { model, status, name: String(error?.name || 'Error').slice(0, 40) });
-      if (status && status < 500 && status !== 408 && status !== 429) {
-        // A provider-level authentication, entitlement, or model error should not
-        // prevent trying the other configured provider.
-        if (provider === 'groq' && apiKey) continue;
-        if (provider === 'vercel-ai-gateway' && groqApiKey) continue;
-        break;
-      }
+      if (status && status < 500 && status !== 408 && status !== 429) continue;
     }
   }
   const last = failures.at(-1);
