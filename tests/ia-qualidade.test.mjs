@@ -77,3 +77,7 @@ test('importação do plano separa campos da mesma linha e aceita texto colado q
  await f.getByRole('button',{name:'Criar plano com os campos selecionados'}).first().click();
  assert.equal(await f.locator('body').evaluate(()=>current().name),'DISCIPLINA FICTÍCIA');
 });
+test('autor espera o modelo melhor em limite curto e troca de modelo só em limite longo',async()=>{
+ const go=async after=>{const seen=[];const r=await runTask(base,'k',async(_u,o)=>{const m=JSON.parse(o.body).model;seen.push(m);return seen.length===1?reply(429,{error:{message:'limit'}},{'retry-after':after}):ok({});}).then(x=>x.model,e=>e.retryAfter);return [seen.length,r];};
+ assert.deepEqual(await go('20'),[1,20]);assert.deepEqual(await go('3000'),[2,TASK_MODELS.autor[1]]);
+});

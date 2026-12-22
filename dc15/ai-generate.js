@@ -85,7 +85,7 @@
    if(row){
     progress(round?'Conferindo a versão reescrita':'Outro modelo resolve a questão sem ver o gabarito');
     try{
-     const d=await run('revisar',{...context(e,spec,0),material:'',questao:text(row).slice(0,6500),autor:model},opt),v=d.result,objective=spec.tipo==='Objetiva';
+     const d=await run('revisar',{...context(e,spec,0),material:'',questao:text(row).slice(0,6500),autor:model},opt),v={...d.result,errosConceituais:(d.result.errosConceituais||[]).filter(x=>!/\b(?:alternativas?|op[çc][ãa]o|distrator(?:es)?|letra) ?[A-E]?\b|afirma[çc][ãa]o (?:I{1,3}|IV)\b/i.test(x))},objective=spec.tipo==='Objetiva';
      const agree=!objective||v.respostaCorreta===row.gabarito,serious=v.problemas.filter(x=>x.gravidade==='alta'||(x.gravidade==='media'&&!round));
      report={agree,answer:v.respostaCorreta,model:d.model,rounds:round,notes:v.problemas.filter(x=>x.gravidade!=='baixa').map(x=>x.ponto+' '+x.sugestao)};
      if(v.exigeAnalise===false)problems.push('A questão se resolve só com a definição, sem analisar o caso. Tire os termos técnicos do caso e exija integrar pelo menos dois dados.');
