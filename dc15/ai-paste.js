@@ -72,7 +72,7 @@
   const def={bloom:c.bloom[0]||3,difficulty:c.difficulty==='Variada'?'Média':c.difficulty,points:share(e)};
   const known=new Set(e.items.map(q=>norm(q.stem)+'|'+norm(q.command)));
   return found.slice(0,100).map((b,i)=>{
-   try{const q=DC15Bank.validateRow(toRow(b,def)),k=norm(q.stem)+'|'+norm(q.command),duplicate=known.has(k);known.add(k);return {i,q,duplicate};}
+   try{const q=DC15Bank.validateRow({...toRow(b,def),provedorIA:'IA externa escolhida pelo professor'}),k=norm(q.stem)+'|'+norm(q.command),duplicate=known.has(k);known.add(k);return {i,q,duplicate};}
    catch(err){return {i,error:err.message,text:[b.f.enunciado,b.f.comando].map(s).filter(Boolean).join('\n'),alts:b.alts};}
   });
  }

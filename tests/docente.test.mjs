@@ -340,7 +340,7 @@ test('elaboração por IA local e prompt incluem recursos visuais solicitados',a
  const got=await p.evaluate(()=>{
   const e=exam();e.content='Interpretação de dados fictícios';e.questionVisuals={chart:true,table:true,image:false,charge:true,details:'Criar uma tabela comparativa e uma charge curta.'};
   const view=qpPrepareView(e),prompt=qpBuildPrompt(e),rows=DC_TEST.dc15ChartRows('Grupo A; 2\nGrupo B; 5');
-  return {local:view.includes('Gerar uma questão com IA'),alternate:view.includes('Gerar rascunho com IA'),prompt:view.includes('Gerar prompt'),visual:view.includes('Wikimedia Commons'),promptText:prompt.includes('MATERIAIS VISUAIS SOLICITADOS PELO PROFESSOR')&&prompt.includes('uma tabela comparativa e uma charge curta'),rows,svg:DC_TEST.dc15ChartSvg('Dados de teste','bar',rows)};
+  return {local:view.includes('Gerar questões com IA'),alternate:!view.includes('Gerar rascunho com IA'),prompt:view.includes('Gerar prompt'),visual:view.includes('Wikimedia Commons'),promptText:prompt.includes('MATERIAIS VISUAIS SOLICITADOS PELO PROFESSOR')&&prompt.includes('uma tabela comparativa e uma charge curta'),rows,svg:DC_TEST.dc15ChartSvg('Dados de teste','bar',rows)};
  });
  assert(got.local&&got.alternate&&got.visual&&got.promptText);assert.equal(got.rows.length,2);assert.match(got.svg,/<svg/);assert.match(got.svg,/Grupo A/);
 });
@@ -358,17 +358,20 @@ test('IA no plano gera uma sugestão editável de objetivo e salva somente após
  assert.equal(result.call.field,'Objetivo geral');assert.match(result.call.source,/Ementa:/);
 });
 
-test('IA em questões gera JSON editável, valida e acrescenta item ao banco',async t=>{
- const p=await start(t,true),question=JSON.stringify({schemaVersion:1,questoes:[{tipo:'Objetiva',tema:'Comparação de dados',competencia:'Interpretar informações',bloom:3,dificuldade:'Média',pontos:1,enunciado:'Uma situação fictícia apresenta dois resultados.',comando:'Qual interpretação é sustentada pelos dados?',alternativas:['A interpretação sustentada','Uma conclusão sem dados','Uma informação irrelevante'],gabarito:'A',justificativa:'A alternativa retoma os dados apresentados.',distratores:'As demais opções extrapolam os dados.',fonte:''}]});
- await p.evaluate(()=>{const e=exam();Object.assign(e,{course:'Psicologia',discipline:'Disciplina fictícia',content:'Interpretação de resultados em contexto didático.'});window.dc15LastAIModel='modelo-de-teste';window.dc15RunLocalModel=async(field,source)=>{window.__aiCall={field,source};return window.__aiResponse}});
- await p.evaluate((value)=>{window.__aiResponse=value;render()},question);
- await p.locator('[data-step="2"]').click();
- await p.locator('[data-step="0"]').click();
- await p.getByRole('button',{name:'Gerar rascunho com IA'}).click();
- await p.locator('#dc15QuestionPreview article').waitFor();
- await p.getByRole('button',{name:'Validar e acrescentar ao banco'}).click();
- assert.equal(await p.evaluate(()=>exam().items.length),1);
- const call=await p.evaluate(()=>window.__aiCall);assert.equal(call.field,'Questão para avaliação');assert.match(call.source,/Interpretação de resultados/);
+test('IA em questões: rascunho só entra no banco após ação do professor',async t=>{
+ const p=await start(t,true);
+ await p.evaluate(()=>{const e=exam();Object.assign(e,{course:'Psicologia',discipline:'Disciplina fictícia',content:'Interpretação de resultados em contexto didático'});qpConfig(e).counts={objective:1,discursive:0,case:0};e.itemFormat='unica';persist();
+  window.__calls=[];const W=n=>Array(n).fill('palavra').join(' ');
+  window.dc15TaskAvailable=()=>true;window.dc15Task=async(task,payload)=>{window.__calls.push([task,payload]);if(task==='revisar'){const line=payload.questao.split('\n').find(l=>l.includes('CORRETA'));return {result:{respostaCorreta:line[0],raciocinio:'',alternativasFracas:[],enunciadoSuficiente:true,problemas:[]},model:'revisor'};}
+   return {result:{tema:'T',competencia:'C',conteudosNecessarios:'',baseDificuldade:'',enunciado:W(100),comando:'Qual interpretação os dados sustentam?',justificativa:'J',alternativas:[0,1,2,3].map(i=>({texto:(i?'opção '+i:'opção CORRETA')+' '+W(12),correta:!i,erroConceitual:i?'confunde dois conceitos vizinhos':'',explicacao:W(14)}))},model:'autor'};};render();});
+ await p.getByRole('button',{name:'Gerar questões com IA'}).click();
+ await p.getByText('Questões prontas para a sua conferência.').waitFor();
+ assert.equal(await p.evaluate(()=>exam().items.length),0);
+ assert.match(await p.locator('#dc15GenList').innerText(),/Gabarito confirmado por outro modelo/);
+ await p.getByRole('button',{name:'Guardar as questões marcadas'}).click();
+ const r=await p.evaluate(()=>({item:exam().items[0],calls:window.__calls}));
+ assert.equal(r.item.alternatives[Number(r.item.correct)].includes('CORRETA'),true);assert.equal(r.item.aiProvider,'Groq');assert.deepEqual(r.item.checks,{});
+ assert.deepEqual(r.calls.map(c=>c[0]),['elaborar','revisar']);assert.match(r.calls[0][1].conteudos,/Interpretação de resultados/);assert.doesNotMatch(JSON.stringify(r.calls[1][1]),/confunde dois conceitos|gabarito/i);
 });
 
 test('gráfico nativo exige dados reais do professor e limita faixas inválidas',async t=>{

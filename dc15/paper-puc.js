@@ -2,7 +2,7 @@
    margens 1,5/1,5/1,5/2,5 cm, duas colunas) e discursivas no formato do Enade. */
 (() => {
  'use strict';
- Object.assign(dcProofDefaults,{model:'disciplina',columns:'2',module:'',shift:'',general:'0',perception:'sim',lines:'15'});
+ Object.assign(dcProofDefaults,{model:'disciplina',columns:'2',module:'',shift:'',general:'0',perception:'sim',lines:'15',aiNotice:'auto'});
  const s=v=>String(v??'').trim();
  const num=v=>Number(String(v).replace(',','.'));
  const br=v=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:4}).format(num(v));
@@ -137,17 +137,18 @@
   body=grouped(body,p,teacher);
   const draft=issues.length?'<aside class="paper-draft"><strong>RASCUNHO · NÃO APLICAR</strong><br>'+esc(issues.join('; '))+'.</aside>':'';
   const key=teacher&&p.sourceMode==='text'&&p.key.trim()?'<section class="paper-key exam-item"><h2>Gabarito e critérios</h2><div class="paper-copy pre">'+esc(p.key)+'</div></section>':'';
+  const note=!blocked&&window.DC15Policy?.declaration(e,p)||'',told=note?'<p class="exam-ai-note">'+esc(note)+'</p>':'',log=teacher?window.DC15Policy?.registry(e,p)||'':'';
   const foot='<div class="exam-foot">'+esc(footerText(e,p))+'</div>';
-  if(isAI(p))return '<article class="dc-paper">'+(teacher?'':coverPage(e,p))+header(e,p)+(teacher?'<div class="exam-title"><h1>'+esc(e.title==='Novo pedido'?'Avaliação Interdisciplinar':e.title||'Avaliação Interdisciplinar')+'</h1><div class="exam-version">Versão do professor</div></div>':'')+draft+body+key+foot+'</article>';
+  if(isAI(p))return '<article class="dc-paper">'+(teacher?'':coverPage(e,p))+header(e,p)+(teacher?'<div class="exam-title"><h1>'+esc(e.title==='Novo pedido'?'Avaliação Interdisciplinar':e.title||'Avaliação Interdisciplinar')+'</h1><div class="exam-version">Versão do professor</div></div>':'')+draft+body+key+log+told+foot+'</article>';
   const open=items.some(k=>k.open),value=p.sourceMode==='bank'?t.total:e.target;
   const meta=[['Semestre letivo',p.academicTerm],['Data',/^\d{4}-\d\d-\d\d$/.test(p.date)?p.date.split('-').reverse().join('/'):p.date],['Duração',e.duration?e.duration+' min':''],['Valor',points(value)]].filter(x=>s(x[1]));
   const notes=[s(e.instructions),open&&!teacher?'Responda cada questão discursiva em, no máximo, '+(Number(p.lines)||15)+' linhas.':''].filter(Boolean).join('\n');
-  return '<article class="dc-paper">'+header(e,p)+'<div class="exam-title"><h1>'+esc(e.title==='Novo pedido'?'Avaliação':e.title||'Avaliação')+'</h1>'+(teacher?'<div class="exam-version">Versão do professor</div>':'')+'</div><div class="paper-meta">'+meta.map(([k,v])=>'<div><strong>'+k+':</strong> '+esc(v)+'</div>').join('')+'</div>'+(teacher?'':'<p class="paper-student"><strong>Nome:</strong> ____________________________________________________  <strong>Matrícula:</strong> ________________</p>')+draft+(notes?'<div class="exam-instructions"><strong>Instruções:</strong>'+copy(notes)+'</div>':'')+body+key+foot+'</article>';
+  return '<article class="dc-paper">'+header(e,p)+'<div class="exam-title"><h1>'+esc(e.title==='Novo pedido'?'Avaliação':e.title||'Avaliação')+'</h1>'+(teacher?'<div class="exam-version">Versão do professor</div>':'')+'</div><div class="paper-meta">'+meta.map(([k,v])=>'<div><strong>'+k+':</strong> '+esc(v)+'</div>').join('')+'</div>'+(teacher?'':'<p class="paper-student"><strong>Nome:</strong> ____________________________________________________  <strong>Matrícula:</strong> ________________</p>')+draft+(notes?'<div class="exam-instructions"><strong>Instruções:</strong>'+copy(notes)+'</div>':'')+body+key+log+told+foot+'</article>';
  };
  const css=`
  .dc-paper{--ink:#000;font:11pt/1.2 "Times New Roman",Times,serif;color:#000;padding:15mm 15mm 25mm;position:relative}
  .dc-paper p{margin:0 0 5pt;text-align:justify}.dc-paper .center{text-align:center}.dc-paper .hang{padding-left:14pt;text-indent:-14pt}.dc-paper .source{text-align:right;font-size:9pt}.dc-paper .pre{white-space:pre-wrap}
- .dc-paper header.exam-head{display:grid;grid-template-columns:18mm minmax(0,1fr);gap:4mm;border:0;padding:0;margin:0 0 6mm;align-items:start}.dc-paper header.exam-head img{width:18mm;max-width:100%;margin:0}
+ .dc-paper header.exam-head{display:grid;grid-template-columns:28.8mm minmax(0,1fr);gap:5mm;border:0;padding:0;margin:0 0 6mm;align-items:start}.dc-paper header.exam-head img{width:28.8mm;max-width:100%;margin:0}
  .dc-paper .exam-head .institution{font:inherit;letter-spacing:0;color:#000;margin:0;text-transform:none}
  .dc-paper .exam-title{margin:0 0 2mm}.dc-paper .exam-title h1{font:700 13pt/1.2 "Times New Roman",Times,serif;letter-spacing:0;color:#000}
  .dc-paper .exam-version,.dc-paper .paper-meta,.dc-paper .paper-student{font:11pt/1.3 "Times New Roman",Times,serif;letter-spacing:0;color:#000}.dc-paper .exam-version{font-weight:700}
@@ -159,6 +160,7 @@
  .dc-paper .exam-figure figcaption,.dc-paper .exam-table-figure figcaption{font:700 9pt/1.25 Arial,sans-serif;color:#000;text-align:center}.dc-paper .exam-table{font:10pt/1.25 "Times New Roman",Times,serif}
  .dc-paper .paper-answer-space{height:auto;background:none;border:0;margin:4mm 0 0}.dc-paper .answer-lines{width:100%;border-collapse:collapse}.dc-paper .answer-lines td{border:1px solid #777;height:7.5mm;padding:0 1mm;font-size:9pt}.dc-paper .answer-lines td:first-child{width:8mm;text-align:center}
  .dc-paper .exam-cover{min-height:225mm;margin-bottom:10mm;border-bottom:1px dashed #999}.dc-paper .exam-cover p{margin-bottom:9pt}.dc-paper .exam-perception{margin:6mm 0 3mm}
+ .dc-paper .exam-ai-note{font-size:9pt;margin-top:4mm;border-top:1px solid #777;padding-top:2mm}
  .dc-paper .exam-foot{font:10pt Arial,sans-serif;margin-top:8mm}
  @media(max-width:700px){.dc-paper .exam-cols{column-count:1}}
  @media print{@page{size:A4;margin:15mm 15mm 25mm}.dc-paper{padding:0 .5mm 0 0}.dc-paper .exam-cols{column-count:2}.dc-paper .exam-cover{border:0;break-after:page;min-height:0}.dc-paper .exam-foot{display:none}.dc-paper .exam-alts li,.dc-paper .answer-lines tr{break-inside:avoid}.dc-paper .paper-copy{orphans:2;widows:2}}
@@ -191,10 +193,10 @@
    if(!a){a=await dcImageBytes(src);a.id=media.length+1;const name='image'+a.id+'.'+a.mime;media.push(['word/media/'+name,a.bytes]);rel.push('<Relationship Id="rIdImg'+a.id+'" Type="'+dcRelNS+'/image" Target="media/'+name+'"/>');cache.set(src,a);}
    shape++;return dcWDrawing(a.id,node.alt||'',a.ratio,w,h,align).replace(/(<w:jc [^>]*\/>)(<w:spacing [^>]*\/>)/,'$2$1').replace(/<wp:docPr id="\d+"/,'<wp:docPr id="'+shape+'"');
   }
-  const copyPara=el=>para(run(el.textContent,{bold:!!el.closest('.exam-command')&&!!el.querySelector('strong'),size:el.classList.contains('source')?18:22}),{align:el.classList.contains('center')?'center':el.classList.contains('source')?'right':el.textContent.includes('\n')?'left':'both',hang:el.classList.contains('hang')?340:0,keep:!!el.closest('.exam-command')});
+  const copyPara=el=>para(run(el.textContent,{bold:!!el.closest('.exam-command')&&!!el.querySelector('strong'),size:el.classList.contains('source')||el.classList.contains('exam-ai-note')?18:22}),{align:el.classList.contains('center')?'center':el.classList.contains('source')?'right':el.textContent.includes('\n')?'left':'both',hang:el.classList.contains('hang')?340:0,keep:!!el.closest('.exam-command')});
   async function walk(el,wide=true){
    const c=el.classList,tag=el.tagName;
-   if(tag==='HEADER'){const text=[...el.querySelector('div').children].map(x=>dcWP(x.textContent.replace(/\u00a0/g,' '),{kind:'label'})).join('');return dcWTable([[await img(el.querySelector('img'),66,92,'left'),text]],[1300,W-1300],'header').replace(/<w:tblBorders>[\s\S]*?<\/w:tblBorders>/,'')+para('',{after:60});}
+   if(tag==='HEADER'){const text=[...el.querySelector('div').children].map(x=>dcWP(x.textContent.replace(/\u00a0/g,' '),{kind:'label'})).join('');return dcWTable([[await img(el.querySelector('img'),105.6,150,'left'),text]],[1850,W-1850],'header').replace(/<w:tblBorders>[\s\S]*?<\/w:tblBorders>/,'')+para('',{after:60});}
    if(c.contains('exam-foot'))return '';
    if(c.contains('exam-title'))return dcWP(el.querySelector('h1').textContent,{kind:'title'})+(el.querySelector('.exam-version')?dcWP('VERSÃO DO PROFESSOR',{kind:'label',bold:true}):'');
    if(c.contains('paper-meta'))return dcWP([...el.children].map(x=>x.textContent).join('     '),{kind:'label'});

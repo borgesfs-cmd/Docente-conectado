@@ -1,4 +1,5 @@
 import '../../dc15/question-standards.js';
+import { runTask } from '../../dc15/ai-tasks.js';
 const MODELS = [
   'nvidia/nemotron-3.5-lightning-free',
   'recursive/flint-v1.1',
@@ -7,8 +8,8 @@ const MODELS = [
 const GATEWAY = 'https://ai-gateway.vercel.sh/v1/chat/completions';
 const GROQ = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_MODELS = [
-  'openai/gpt-oss-20b',
   'openai/gpt-oss-120b',
+  'openai/gpt-oss-20b',
   'qwen/qwen3.8-27b'
 ];
 const PLAN_FIELDS = new Set([
@@ -76,7 +77,7 @@ async function callModel(endpoint, model, field, source, isQuestion, apiKey, fet
           { role: 'system', content: systemMessage(isQuestion, field) },
           { role: 'user', content: `Campo: ${field}\nContexto:\n${source}` }
         ],
-        max_tokens: isQuestion ? 1600 : field === 'Apresentação das metodologias ativas' ? 900 : 560,
+        ...(endpoint === GROQ ? { max_completion_tokens: isQuestion ? 3800 : 2600, reasoning_effort: 'low', include_reasoning: false } : { max_tokens: isQuestion ? 1600 : field === 'Apresentação das metodologias ativas' ? 900 : 560 }),
         temperature: isQuestion ? 0.35 : 0.25,
         stream: false
       })
@@ -117,7 +118,7 @@ export async function routeGeneration(body, apiKey, fetchImpl = fetch, groqApiKe
     if (remaining < 1800) break;
     const { endpoint, model, key, provider } = route;
     try {
-      const result = await callModel(endpoint, model, field, source, isQuestion, key, fetchImpl, Math.min(9000, remaining - 1000));
+      const result = await callModel(endpoint, model, field, source, isQuestion, key, fetchImpl, Math.min(provider === 'groq' ? 25000 : 9000, remaining - 1000));
       return { ...result, provider };
     }
     catch (error) {
@@ -160,6 +161,14 @@ export default async function handler(req, res) {
   const key = process.env.AI_GATEWAY_API_KEY || (typeof oidcToken === 'string' ? oidcToken : '');
   // Accept the mixed-case name already used by this project's secret setting.
   const groqKey = process.env.GROQ_API_KEY || process.env.groq_API_Key || '';
+  if (req.body && typeof req.body === 'object' && Object.hasOwn(req.body, 'task')) {
+    try {
+      return json(res, 200, await runTask(req.body, groqKey), responseOrigin);
+    } catch (error) {
+      const status = [400, 429, 503].includes(error.status) ? error.status : 502;
+      return json(res, status, { error: error.message, ...(error.retryAfter ? { retryAfter: error.retryAfter } : {}) }, responseOrigin);
+    }
+  }
   if (!key && !groqKey) return json(res, 503, { error: 'Geração em nuvem ainda não está configurada.' }, responseOrigin);
   try {
     const result = await routeGeneration(req.body, key, fetch, groqKey);

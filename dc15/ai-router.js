@@ -2,11 +2,11 @@
 (() => {
  'use strict';
  const local=window.dc15RunLocalModel;
- const CONSENT='dc15.ai-cloud-consent.v1';
+ const CONSENT='dc15.ai-cloud-consent.v2';
  const isHosted=()=>location.hostname.endsWith('.vercel.app')||location.hostname==='docente-conectado.vercel.app';
  function consent(){
   try{if(localStorage.getItem(CONSENT)==='yes')return true;}catch{}
-  const ok=confirm('A geração automática tentará modelos gratuitos em nuvem. O texto do pedido e os trechos de referência serão enviados ao provedor selecionado; a disponibilidade e as regras de retenção variam. Não envie dados pessoais nem conteúdo de prova sigiloso. Autorizar o uso da IA em nuvem neste navegador?');
+  const ok=confirm('A geração automática tentará modelos gratuitos em nuvem. O texto do pedido e os trechos de referência serão enviados ao provedor selecionado; a disponibilidade e as regras de retenção variam. Conforme a Resolução CNE/CP nº 1/2026, não envie dados pessoais de estudantes, casos identificáveis nem obras sem autorização; revise tudo o que for gerado e informe o uso à turma. Autorizar o uso da IA em nuvem neste navegador?');
   if(ok)try{localStorage.setItem(CONSENT,'yes');}catch{}
   return ok;
  }
@@ -26,6 +26,29 @@
    return payload.text.slice(0,6000);
   }finally{clearTimeout(timer);}
  }
+ /* Tarefas em etapas (questões e plano). Espera sozinho quando o limite por minuto é atingido. */
+ const sleep=(ms,signal)=>new Promise((ok,no)=>{const t=setTimeout(ok,ms);signal?.addEventListener('abort',()=>{clearTimeout(t);no(Error('Geração interrompida.'));},{once:true});});
+ window.dc15TaskAvailable=()=>isHosted()||!!window.DC15_AI_ROUTER_URL;
+ window.dc15Task=async(task,payload,{progress=()=>{},signal}={})=>{
+  if(!window.dc15TaskAvailable())throw Error('A IA do sistema funciona somente no endereço docente-conectado.vercel.app. Aqui, use a opção de copiar o pedido.');
+  if(!consent())throw Error('A geração por IA não foi autorizada neste navegador.');
+  for(let tries=0;;tries++){
+   if(signal?.aborted)throw Error('Geração interrompida.');
+   let response,data={};
+   try{response=await fetch(window.DC15_AI_ROUTER_URL||'/api/ai/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task,payload}),signal,cache:'no-store'});data=await response.json().catch(()=>({}));}
+   catch(e){if(signal?.aborted)throw Error('Geração interrompida.');if(tries>=2)throw Error('Sem conexão com o serviço de IA.');await sleep(3000,signal);continue;}
+   if(response.ok&&data.result){window.dc15LastAIModel=data.model;window.dc15LastAIProvider='groq';return data;}
+   if(response.status===429){
+    const wait=Math.max(3,Number(data.retryAfter)||30);
+    if(wait>180)throw Object.assign(Error('O limite gratuito de hoje da IA do sistema acabou. Ele é compartilhado entre os professores. Use a sua própria IA ou tente mais tarde.'),{limit:true});
+    if(tries>=7)throw Object.assign(Error('A IA do sistema está muito ocupada agora. Tente em alguns minutos.'),{limit:true});
+    for(let s=Math.ceil(wait);s>0;s--){progress('Aguardando o limite gratuito por minuto: '+s+' s');await sleep(1000,signal);}
+    continue;
+   }
+   if([502,504].includes(response.status)&&tries<2){await sleep(2000,signal);continue;}
+   throw Error(data.error||'O serviço de IA está indisponível.');
+  }
+ };
  window.dc15RunLocalModel=async(field,source,progress=()=>{},options={})=>{
   const excludeModels=Array.isArray(options?.excludeModels)?options.excludeModels:[];
   let cloudFailure='';

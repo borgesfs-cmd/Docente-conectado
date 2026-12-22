@@ -57,6 +57,9 @@ revised = [
     ("JSON.stringify([dcGuidanceSignature(e),DC_GUIDANCE_VERSION])",
      "JSON.stringify([dcGuidanceSignature(e),DC_GUIDANCE_VERSION,'ppc-references-v2'])"),
 ]
+# A abertura volta a pedir ciência quando as orientações mudam.
+if base.count("const DC_GUIDANCE_VERSION='2026-12-20.3'")!=1: raise ValueError('Versão das orientações não encontrada.')
+base=base.replace("const DC_GUIDANCE_VERSION='2026-12-20.3'","const DC_GUIDANCE_VERSION='2026-12-22.1'",1)
 # Mudar valor, duração ou instruções não altera as questões: a conferência fica preservada.
 review_keeps=[
     ("if(recent&&key!=='title'&&key!=='teacher')dcInvalidateItemReviews(e);","if(recent&&key==='discipline')dcInvalidateItemReviews(e);"),
@@ -97,11 +100,14 @@ def plan(m):
     decoded=decoded.replace("'Cada atividade contém um planejamento próprio. Descreva a ação do estudante, a mediação docente e a evidência de aprendizagem.'", "'Planeje pelo menos duas atividades distintas e contextualizadas à disciplina e à turma. Em cada uma, descreva a ação do estudante, a mediação docente, participantes, materiais, etapas, duração, evidências e avaliação.'",1)
     decoded=decoded.replace('p.activities.length>0&&p.aiRules','p.activities.length>=2&&p.aiRules',1)
     decoded=decoded.replace("values:parsePlanText(text)};reviewPDF()", "values:(()=>{const values=parsePlanText(text);if(values.specific&&window.DC15NormalizeImportedSpecific)values.specific=window.DC15NormalizeImportedSpecific(values.specific);return values})()};reviewPDF()")
-    inner=inject(decoded,['calendar.js','pedagogy.js','imports-plan.js','focus.js','dialog-viewport-plan.js','references.js'])
+    law_before='A mediação pedagógica e as decisões avaliativas permanecerão sob responsabilidade docente.\';'
+    if law_before not in decoded: raise ValueError('Texto-base de IA não encontrado no módulo do plano.')
+    decoded=decoded.replace(law_before,'A mediação pedagógica e as decisões avaliativas permanecerão sob responsabilidade docente, conforme a Resolução CNE/CP nº 1/2026.\';',1)
+    inner=inject(decoded,['calendar.js','pedagogy.js','imports-plan.js','focus.js','dialog-viewport-plan.js','references.js','plan-ai.js'])
     return m[1]+base64.b64encode(inner.encode()).decode()+m[3]
 html,n=re.subn(pattern,plan,base)
 if n!=1: raise ValueError('Esperado um único módulo de planos')
-html=inject(html,['question-standards.js','model.js','bank.js','word-reader.js','imports.js','materials.js','questions-focus.js','dialog-viewport.js','references.js','paper-puc.js','output-review.js','assessment-analysis.js','question-authoring.js','ai-router.js','paper-rules.js','ai-paste.js'])
+html=inject(html,['question-standards.js','model.js','bank.js','word-reader.js','imports.js','materials.js','questions-focus.js','dialog-viewport.js','references.js','paper-puc.js','output-review.js','assessment-analysis.js','question-authoring.js','ai-router.js','paper-rules.js','ai-paste.js','ai-policy.js','ai-generate.js'])
 shutil.copytree(SRC,OUT,dirs_exist_ok=True)
 (OUT/'index.html').write_text(html,encoding='utf-8')
 (OUT/'referencias').mkdir(exist_ok=True)
