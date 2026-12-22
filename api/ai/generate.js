@@ -51,7 +51,7 @@ function systemMessage(isQuestion, field) {
       'Conteúdo programático': 'Organize unidades e tópicos progressivos, sem acrescentar assunto fora da ementa ou dos conteúdos informados.',
       'Metodologia': 'Descreva ações do professor e dos estudantes, sequência didática, prática e acompanhamento, sem confundir metodologia com lista de recursos.',
       'Concepção de avaliação': 'Relacione objetivos, evidências, instrumentos, critérios e devolutiva. Não invente notas, datas ou regras de N1/N2.',
-      'Apresentação das metodologias ativas': 'Proponha uma atividade centrada na ação do estudante, indicando problema ou tarefa, etapas, produto e devolutiva; não renomeie aula expositiva como metodologia ativa.',
+      'Apresentação das metodologias ativas': 'Proponha pelo menos duas atividades distintas e concretas para esta disciplina e turma; não se limite a citar nomes de metodologias. Para cada uma, detalhe problema/tarefa, objetivos e conteúdo mobilizado, etapas, atuação do estudante e mediação do professor, número e organização dos participantes, materiais/recursos, duração, produto/evidência e critérios de avaliação e feedback. Use apenas o tamanho da turma se informado; caso contrário, sinalize que deve ser confirmado e proponha organização flexível. Não invente dados.',
       'Observação do cronograma': 'Não crie nem altere datas; oriente a conferência do calendário oficial e preserve as atividades já informadas.',
       'Orientações gerais das AED': 'Use carga horária oficial, horas de encontros regulares e saldo estimado fornecidos no contexto. Trate o número de AEDs como estimativa de encontros equivalentes; proponha atividades assíncronas com duração e produto compatíveis e não invente datas. Se for disciplina extensionista, remeta ao plano de extensão.',
       'Materiais de apoio': 'Sugira tipos de recursos e sua finalidade pedagógica. Não invente título, autoria, edição, DOI ou link; só nomeie referências bibliográficas presentes no contexto.',
@@ -76,7 +76,7 @@ async function callModel(endpoint, model, field, source, isQuestion, apiKey, fet
           { role: 'system', content: systemMessage(isQuestion, field) },
           { role: 'user', content: `Campo: ${field}\nContexto:\n${source}` }
         ],
-        max_tokens: isQuestion ? 1600 : 560,
+        max_tokens: isQuestion ? 1600 : field === 'Apresentação das metodologias ativas' ? 900 : 560,
         temperature: isQuestion ? 0.35 : 0.25,
         stream: false
       })
