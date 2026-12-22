@@ -18,7 +18,7 @@ test('prova pronta: texto íntegro, figura e tabela na posição original e nota
  },PNG);
  await p.locator('#dcOpenPaper').click();await p.evaluate(()=>{$('paperContentV14').hidden=false;});
  await p.locator('#dcPaperFile').setInputFiles({name:'prova.docx',mimeType:'application/octet-stream',buffer:Buffer.from(bytes)});
- const note=await p.locator('#dcPaperFileStatus p').innerText();assert.match(note,/1 figura\(s\) e 1 tabela\(s\)/);assert.match(note,/Texto em caixa/);assert.doesNotMatch(note,/reinserir/);
+ const note=await p.locator('#dcPaperFileStatus p').innerText();assert.match(note,/1 figura\(s\) e 1 tabela\(s\)/);assert.match(note,/caixas \(questões 2\)/);assert.doesNotMatch(note,/Não consegui ler/);
  await p.getByRole('button',{name:'Usar texto da prévia'}).click();
  const r=await p.evaluate(()=>{const e=exam(),d=dcProof(e),w=document.createElement('div');w.innerHTML=dcProText(e,d,true);const tags=[...w.querySelector('section').children].map(x=>x.tagName+(x.textContent.includes('antes')?':antes':x.textContent.includes('depois')?':depois':''));const s=DC15Integrity.status(e,d);
   const issues=dcPaperIssues(e,d,false).filter(x=>/elaborada/.test(x)).length;d.body=d.body.replace('Dois','Dois!');const punct=DC15Integrity.status(e,d).ok;d.body=d.body.replace('Dois!','Outro');const edited=DC15Integrity.status(e,d).same;d.body=d.body.replace('Outro','Dois');
@@ -35,4 +35,35 @@ test('conferência de integridade acusa linha perdida, figura removida e autoria
  assert.deepEqual(r,{lost:['FIGURA 1'],ok:false,cut:['Segunda frase única.']});
  assert.match(await p.locator('footer').first().innerText(),/Autoria e concepção: Flávio da Silva Borges[\s\S]*© 2026 Flávio da Silva Borges\. Todos os direitos reservados/);
  const [a,c]=await p.evaluate(()=>['author','copyright'].map(n=>document.querySelector('meta[name='+n+']').content));assert.equal(a,'Flávio da Silva Borges');assert.match(c,/Todos os direitos reservados/);
+});
+test('Word: ênfases, citação recuada, caixa de texto, tabela mesclada, figura antiga (EMF) e resposta em negrito',async t=>{
+ const p=await start(t);
+ const bytes=await p.evaluate(async()=>{
+  const R=(x,pr='')=>'<w:r><w:rPr>'+pr+'</w:rPr><w:t xml:space="preserve">'+x+'</w:t></w:r>',P=(inner,pr='')=>'<w:p><w:pPr>'+pr+'</w:pPr>'+inner+'</w:p>',T=(x,pr)=>P(R(x),pr);
+  const tc=(x,pr='')=>'<w:tc><w:tcPr>'+pr+'</w:tcPr>'+T(x)+'</w:tc>',tr=(...c)=>'<w:tr>'+c.join('')+'</w:tr>';
+  /* EMF com um único mapa de bits 2×2. */
+  const dib=new Uint8Array(40+16),dv=new DataView(dib.buffer);dv.setUint32(0,40,true);dv.setInt32(4,2,true);dv.setInt32(8,2,true);dv.setUint16(12,1,true);dv.setUint16(14,24,true);dib.fill(200,40);
+  const emf=new Uint8Array(88+80+dib.length+20),v=new DataView(emf.buffer);v.setUint32(0,1,true);v.setUint32(4,88,true);v.setUint32(40,0x464D4520,true);v.setUint32(88,81,true);v.setUint32(92,80+dib.length,true);v.setUint32(88+48,80,true);v.setUint32(88+52,40,true);v.setUint32(88+56,120,true);v.setUint32(88+60,16,true);emf.set(dib,168);v.setUint32(168+dib.length,14,true);v.setUint32(172+dib.length,20,true);
+  const ext='<wp:inline><wp:extent cx="1440000" cy="720000"/><wp:docPr descr="Gráfico de teste"/><a:blip r:embed="r1"/></wp:inline>';
+  const box=x=>'<w:r><mc:AlternateContent><mc:Choice><w:drawing><w:txbxContent>'+x+'</w:txbxContent></w:drawing></mc:Choice><mc:Fallback><w:pict><w:txbxContent>'+x+'</w:txbxContent></w:pict></mc:Fallback></mc:AlternateContent></w:r>';
+  const body=T('QUESTÃO 1')+P(R('Segundo o autor, ')+R('nem todo','<w:b/>')+R(' caso de ')+R('burnout','<w:i/>')+R(' usa H')+R('2','<w:vertAlign w:val="subscript"/>')+R('O e m')+R('2','<w:vertAlign w:val="superscript"/>')+R('.','<w:u w:val="single"/>'),'<w:pStyle w:val="Sub"/>')
+   +T('Citação longa recuada do autor.','<w:ind w:left="2268"/><w:jc w:val="both"/>')+P(box(T('Aviso na caixa')+T('Segunda linha da caixa')))+P('<w:r><w:drawing>'+ext+'</w:drawing></w:r>')
+   +'<w:tbl>'+tr(tc('Grupo','<w:vMerge w:val="restart"/>'),tc('Resultados','<w:gridSpan w:val="2"/>'))+tr(tc('','<w:vMerge/>'),tc('Antes'),tc('Depois'))+tr(tc('X'),tc('1'),tc('2'))+'</w:tbl>'
+   +T('A) Um caso')+P(R('B) Dois casos','<w:b/>'))+T('C) Três casos')+T('D) Quatro casos')
+   +T('QUESTÃO 2')+T('Segundo o autor, nem todo caso.')+P(R('A) I'))+P(R('B) II'));
+  const ns=['w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"','a="a"','wp="p"','mc="m"','r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'].map(x=>'xmlns:'+x).join(' ');
+  return [...new Uint8Array(await dcZipStore([['word/document.xml','<w:document '+ns+'><w:body>'+body+'</w:body></w:document>'],['word/styles.xml','<w:styles '+ns+'><w:style w:type="paragraph" w:styleId="Base"><w:pPr><w:ind w:firstLine="567"/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Sub"><w:basedOn w:val="Base"/></w:style></w:styles>'],['word/_rels/document.xml.rels','<Relationships xmlns="x"><Relationship Id="r1" Target="media/i.wmf"/></Relationships>'],['word/media/i.wmf',emf]]).arrayBuffer())];
+ });
+ await p.locator('#dcOpenPaper').click();await p.evaluate(()=>{$('paperContentV14').hidden=false;});
+ await p.locator('#dcPaperFile').setInputFiles({name:'p.docx',mimeType:'application/octet-stream',buffer:Buffer.from(bytes)});
+ const note=await p.locator('#dcPaperFileStatus p').innerText();assert.match(note,/na questão 1, só a alternativa B estava em negrito/);assert.match(note,/caixas \(questões 1\)/);assert.doesNotMatch(note,/Não consegui ler/);
+ await p.getByRole('button',{name:'Usar texto da prévia'}).click();
+ const r=await p.evaluate(async()=>{const e=exam(),d=dcProof(e),w=document.createElement('div');w.className='dc-paper';w.innerHTML=dcProText(e,d,true);document.body.append(w);const [one,two]=w.querySelectorAll('section'),ps=[...one.querySelectorAll('p')];
+  const raw=new TextDecoder().decode(await(await dcWordDocument(e,d,true)).arrayBuffer());const img=one.querySelector('img');
+  const out={ok:DC15Integrity.status(e,d).ok,p:ps[0].innerHTML,ind:ps.map(x=>x.dataset.ind||''),box:one.querySelector('.exam-box').innerText.split('\n').filter(Boolean),boxes:one.textContent.split('Aviso na caixa').length-1,alts:one.querySelector('.exam-alts').innerHTML,two:two.querySelector('p').innerHTML,cells:[...one.querySelectorAll('td,th')].map(x=>[x.textContent,x.rowSpan,x.colSpan].join('|')),mm:img.dataset.mm,alt:img.alt,
+   word:[/<w:b\/>[^]{0,120}nem todo/,/<w:i\/>[^]{0,120}burnout/,/w:vertAlign w:val="subscript"/,/w:pBdr/,/w:gridSpan w:val="2"/,/w:vMerge w:val="restart"/,/<w:ind w:left="1250"/].map(x=>x.test(raw))};w.remove();return out;});
+ assert(r.ok);assert.equal(r.p,'Segundo o autor, <strong>nem todo</strong> caso de <em>burnout</em> usa H<sub>2</sub>O e m<sup>2</sup><u>.</u>');
+ assert.equal(r.ind[0],'0,567,0');assert.equal(r.ind[1],'1250,0,0');assert.deepEqual(r.box,['Aviso na caixa','Segunda linha da caixa']);assert.equal(r.boxes,1);
+ assert.doesNotMatch(r.alts,/<strong>/);assert.equal(r.two,'Segundo o autor, nem todo caso.');assert.deepEqual(r.cells,['Grupo|2|1','Resultados|1|2','Antes|1|1','Depois|1|1','X|1|1','1|1|1','2|1|1']);
+ assert.equal(r.mm,'40');assert.equal(r.alt,'Gráfico de teste');assert(r.word.every(Boolean),JSON.stringify(r.word));
 });

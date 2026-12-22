@@ -49,4 +49,4 @@ Planos de Ensino e Questões/Avaliações continuam independentes.
 
 ## Prova pronta do professor
 
-Na importação, o sistema apenas diagrama: não reescreve questões. Figuras e tabelas simples do Word são trazidas na posição original, a prévia confere se todas as linhas estão na versão final e o professor declara como a prova foi elaborada (`dc15/integrity.js`).
+Na importação, o sistema apenas diagrama: não reescreve questões. Figuras (inclusive WMF/EMF com imagem embutida), tabelas com mesclas, caixas de texto, ênfases, recuos e alinhamentos do Word são trazidos na posição original; destaque em uma única alternativa é retirado por poder revelar o gabarito. Além disso, a prévia confere se todas as linhas estão na versão final e o professor declara como a prova foi elaborada (`dc15/integrity.js`).

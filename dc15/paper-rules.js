@@ -89,8 +89,11 @@
    if(r.cover)notes.push('A capa foi retirada, porque o modelo gera uma nova.');
    if(r.perception)notes.push('As questões de percepção serão as do modelo.');
    const pics=r.assets.filter(a=>a.type==='image').length,tabs=r.assets.length-pics;if(pics||tabs)notes.push([pics?pics+' figura(s)':'',tabs?tabs+' tabela(s)':''].filter(Boolean).join(' e ')+' trazida(s) do arquivo; no texto, cada uma aparece como [FIGURA 1] ou [TABELA 1], e a posição pode ser mudada.');
-   if(r.figures.length)notes.push('Há figuras a reinserir nas questões '+r.figures.join(', ')+'.');
-   if(r.boxes.length)notes.push('Atenção: há texto dentro de caixas do Word, que não foi incluído. Copie-o para o lugar certo: “'+r.boxes.join('” · “').slice(0,600)+'”.');
+   if(r.rich.length)notes.push('Negritos, itálicos, sublinhados, recuos e alinhamentos do Word foram mantidos.');
+   if(r.boxed.length)notes.push('O texto que estava em caixas (questões '+r.boxed.join(', ')+') entrou em um quadro, no ponto onde a caixa estava presa no Word; confira a posição.');
+   if(r.suspects.length)notes.push('Atenção: '+r.suspects.slice(0,12).map(x=>'na questão '+x.q+', só a alternativa '+x.label+' estava em '+x.name).join('; ')+'. Retirei esse destaque da prova, porque pode revelar a resposta. Se for o gabarito, registre-o no campo do professor.');
+   if(r.loose.length)notes.push('Uma tabela mais complexa, na(s) questão(ões) '+r.loose.join(', ')+', virou texto corrido; confira.');
+   if(r.figures.length)notes.push('Não consegui ler alguma figura ou gráfico das questões '+r.figures.join(', ')+'. No Word, copie a figura, cole como imagem (PNG) e importe de novo, ou anexe-a na edição da prova.');
    p.textContent=notes.join(' ')+' Confira o texto abaixo antes de usar.';
    const label=document.createElement('label');label.textContent='Prévia do texto extraído';const area=document.createElement('textarea');area.rows=8;area.maxLength=95000;area.value=r.text;label.append(area);
    const use=document.createElement('button');use.type='button';use.className='primary';use.textContent='Usar texto da prévia';
@@ -102,7 +105,7 @@
     if(before.trim()&&!confirm('Substituir o texto atual pelo texto conferido na prévia?'))return;
     const q=dcProof(e);q.body=text;q.key=mergeKey(before.trim()?'':q.key,r.key);if(r.isAI){q.model='ai';q.perception=r.perception?'sim':q.perception;}
     const parts=r.assets.filter(a=>text.includes('['+a.ref+']')).map((a,i)=>({...a,id:'w'+Date.now().toString(36)+i,scope:'text',caption:'',source:''}));
-    const kept=(Array.isArray(e.paperAssets)?e.paperAssets:[]).filter(a=>!(a.scope==='text'&&(a.ref||before.trim())));e.paperAssets=[...kept,...parts].slice(0,16);
+    const kept=(Array.isArray(e.paperAssets)?e.paperAssets:[]).filter(a=>!(a.scope==='text'&&(a.ref||before.trim())));e.paperAssets=[...kept,...parts].slice(0,16);e.paperRich=r.rich;
     q.sourceHash=DC15Integrity.hash(r.text);if(q.aiNotice!=='auto')q.aiNotice='auto';if($('paper_aiNotice'))$('paper_aiNotice').value='auto';
     dcProofReset(q);persist();if($('assetList'))$('assetList').innerHTML=dcProAssetList();$('paper_body').value=q.body;$('paper_key').value=q.key;if($('paper_model'))$('paper_model').value=q.model;if($('paper_perception'))$('paper_perception').value=q.perception;sync();
     status.textContent='Texto aplicado ao rascunho. Confira antes de usar.'+(r.figures.length?' Reinsira as figuras das questões '+r.figures.join(', ')+'.':'');$('paper_body').focus();
