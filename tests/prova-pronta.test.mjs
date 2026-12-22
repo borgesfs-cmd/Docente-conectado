@@ -67,3 +67,18 @@ test('Word: ênfases, citação recuada, caixa de texto, tabela mesclada, figura
  assert.doesNotMatch(r.alts,/<strong>/);assert.equal(r.two,'Segundo o autor, nem todo caso.');assert.deepEqual(r.cells,['Grupo|2|1','Resultados|1|2','Antes|1|1','Depois|1|1','X|1|1','1|1|1','2|1|1']);
  assert.equal(r.mm,'40');assert.equal(r.alt,'Gráfico de teste');assert(r.word.every(Boolean),JSON.stringify(r.word));
 });
+test('Word: equações são desenhadas, voltam editáveis e nunca somem',async t=>{
+ const p=await start(t);
+ const bytes=await p.evaluate(async()=>{
+  const r=x=>'<m:r><m:t>'+x+'</m:t></m:r>',e=(n,x)=>'<m:'+n+'>'+x+'</m:'+n+'>',M=x=>e('oMath',x),W=x=>'<w:r><w:t xml:space="preserve">'+x+'</w:t></w:r>',P=x=>'<w:p>'+x+'</w:p>';
+  const frac=e('f',e('num',r('a+b'))+e('den',r('2'))),bar='<m:acc><m:accPr><m:chr m:val="&#x304;"/></m:accPr>'+e('e',r('x'))+'</m:acc>',odd='<m:novidade>'+e('e',r('z&lt;9'))+'</m:novidade>';
+  const body=P(W('QUESTÃO 1'))+P(W('Seja ')+M(bar+r('=')+frac)+W(' a média.'))+P(e('oMathPara',M('<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr>'+e('deg','')+e('e',r('y'))+'</m:rad>')))+P(W('Outra: ')+M(odd))+P(W('A) ')+M(r('P(A)=')+frac))+P(W('B) ')+M(r('P(B)+P(C)')))+P(W('C) um'));
+  const ns='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"';
+  return [...new Uint8Array(await dcZipStore([['word/document.xml','<w:document '+ns+'><w:body>'+body+'</w:body></w:document>']]).arrayBuffer())];});
+ await p.locator('#dcOpenPaper').click();await p.evaluate(()=>{$('paperContentV14').hidden=false;});await p.locator('#dcPaperFile').setInputFiles({name:'p.docx',mimeType:'application/octet-stream',buffer:Buffer.from(bytes)});
+ assert.match(await p.locator('#dcPaperFileStatus p').innerText(),/5 equação\(ões\) do Word mantida/);await p.getByRole('button',{name:'Usar texto da prévia'}).click();
+ const r=await p.evaluate(async()=>{const e=exam(),d=dcProof(e),w=document.createElement('div');w.innerHTML=dcProText(e,d,true);const raw=new TextDecoder().decode(await(await dcWordDocument(e,d,true)).arrayBuffer());
+  const s=DC15Integrity.status(e,d),n=w.querySelectorAll('math').length,evil=DC15Math.html([{k:'r',t:'<img src=x onerror=alert(1)>'},{k:'acc',c:'<b>',a:[[]]}]);d.body=d.body.replace('(a+b)/2 a média','(a+c)/2 a média');const z=document.createElement('div');z.innerHTML=dcProText(e,d,true);
+  return {ok:s.ok,n,body:d.body,alts:w.querySelectorAll('.exam-alts li').length,frac:!!w.querySelector('p mfrac'),big:w.querySelectorAll('math[displaystyle]').length,odd:w.textContent.includes('z<9'),word:[/<m:f><m:num>/,/<m:oMathPara/,/<m:rad><m:radPr><m:degHide/,/<m:acc>/].map(x=>x.test(raw)),evil:/<img|<b>/.test(evil),edited:z.textContent.includes('(a+c)/2 a média')};});
+ assert(r.ok);assert.equal(r.n,5);assert.equal(r.alts,3);assert(r.frac&&r.odd&&r.edited);assert.equal(r.big,3);assert(r.word.every(Boolean),JSON.stringify(r.word));assert.equal(r.evil,false);assert.match(r.body,/x\u0304=/);
+});

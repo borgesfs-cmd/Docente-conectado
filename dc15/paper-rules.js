@@ -90,6 +90,7 @@
    if(r.perception)notes.push('As questões de percepção serão as do modelo.');
    const pics=r.assets.filter(a=>a.type==='image').length,tabs=r.assets.length-pics;if(pics||tabs)notes.push([pics?pics+' figura(s)':'',tabs?tabs+' tabela(s)':''].filter(Boolean).join(' e ')+' trazida(s) do arquivo; no texto, cada uma aparece como [FIGURA 1] ou [TABELA 1], e a posição pode ser mudada.');
    if(r.rich.length)notes.push('Negritos, itálicos, sublinhados, recuos e alinhamentos do Word foram mantidos.');
+   if(r.equations)notes.push(r.equations+' equação(ões) do Word mantida(s). Na caixa de texto elas aparecem em uma linha, como (a+b)/(c); na prova, saem desenhadas. Se você editar essa linha, a equação passa a sair como texto.');
    if(r.boxed.length)notes.push('O texto que estava em caixas (questões '+r.boxed.join(', ')+') entrou em um quadro, no ponto onde a caixa estava presa no Word; confira a posição.');
    if(r.suspects.length)notes.push('Atenção: '+r.suspects.slice(0,12).map(x=>'na questão '+x.q+', só a alternativa '+x.label+' estava em '+x.name).join('; ')+'. Retirei esse destaque da prova, porque pode revelar a resposta. Se for o gabarito, registre-o no campo do professor.');
    if(r.loose.length)notes.push('Uma tabela mais complexa, na(s) questão(ões) '+r.loose.join(', ')+', virou texto corrido; confira.');

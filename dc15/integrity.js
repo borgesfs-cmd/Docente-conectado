@@ -8,7 +8,7 @@
  const HEAD=/^\s*(?:quest(?:ão|ao)\s*(?:discursiva)?\s*(?:n[º°.o]\s*)?|quest\.?\s+)?\d{1,3}\s*[\s.·:–—)\-]*(?:\(discursiva\)|discursiva\b)?\s*[:–—-]*/iu;
  /* Linhas do texto conferido que não aparecem na prova diagramada. */
  function missing(e,p,teacher=true){
-  const box=document.createElement('div');box.innerHTML=dcProText(e,p,teacher);const all=norm(box.textContent),plain=norm([...box.querySelectorAll('.paper-copy,.exam-alts li')].map(x=>x.textContent).join(' '));
+  const box=document.createElement('div');box.innerHTML=dcProText(e,p,teacher);for(const m of box.querySelectorAll('math'))m.replaceWith(m.getAttribute('data-t')||'');const all=norm(box.textContent),plain=norm([...box.querySelectorAll('.paper-copy,.exam-alts li')].map(x=>x.textContent).join(' '));
   return String(p.body||'').split('\n').filter(l=>{
    if(!norm(l)||slot.test(l))return false;if(all.includes(norm(l)))return false;
    const rest=norm(l.replace(HEAD,'').replace(VALUE,' ')),bare=norm(l.replace(VALUE,' '));return !(plain.includes(rest)||all.includes(bare));

@@ -122,7 +122,7 @@ def plan(m):
     return m[1]+base64.b64encode(inner.encode()).decode()+m[3]
 html,n=re.subn(pattern,plan,base)
 if n!=1: raise ValueError('Esperado um único módulo de planos')
-html=inject(html,['question-standards.js','model.js','bank.js','word-reader.js','imports.js','materials.js','questions-focus.js','dialog-viewport.js','references.js','paper-puc.js','output-review.js','assessment-analysis.js','question-authoring.js','ai-router.js','paper-rules.js','ai-paste.js','ai-policy.js','ai-generate.js','integrity.js','guide-questions.js'])
+html=inject(html,['question-standards.js','model.js','bank.js','equations.js','word-reader.js','imports.js','materials.js','questions-focus.js','dialog-viewport.js','references.js','paper-puc.js','output-review.js','assessment-analysis.js','question-authoring.js','ai-router.js','paper-rules.js','ai-paste.js','ai-policy.js','ai-generate.js','integrity.js','guide-questions.js'])
 shutil.copytree(SRC,OUT,dirs_exist_ok=True)
 (OUT/'index.html').write_text(html,encoding='utf-8')
 (OUT/'referencias').mkdir(exist_ok=True)

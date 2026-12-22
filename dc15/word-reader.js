@@ -84,8 +84,8 @@
  const pack=codes=>{const out=[];for(const c of codes){const l=out.at(-1);if(l&&l[1]===c)l[0]++;else out.push([1,c]);}return out;};
  const paraChain=(p,book)=>book.get(val(kid(kid(p,'pPr'),'pStyle'))||book.base());
  function cellText(c,book){
-  let text='',codes=[];for(const p of kids(c,'p')){const chain=paraChain(p,book);if(text){text+=' ';codes.push(0);}for(const x of p.getElementsByTagNameNS('*','t')){if(nearest(x,'del'))continue;const st=runStyle(nearest(x,'r'),book,chain);text+=x.textContent;codes.push(...Array(x.textContent.length).fill(st.flag));}}
-  const a=text.length-text.trimStart().length,t=text.trim();return {text:t,runs:pack(codes.slice(a,a+t.length))};
+  let text='',codes=[];const eq=[];for(const p of kids(c,'p')){const chain=paraChain(p,book);if(text){text+=' ';codes.push(0);}for(const x of p.getElementsByTagNameNS('*','*')){if(!['t','oMath'].includes(x.localName)||nearest(x,'del')||nearest(x,'oMath'))continue;if(x.localName==='oMath'){const tree=DC15Math.parse(x),t=DC15Math.linear(tree);if(t){eq.push([text.length,t.length,tree]);text+=t;codes.push(...Array(t.length).fill(0));}continue;}const st=runStyle(nearest(x,'r'),book,chain);text+=x.textContent;codes.push(...Array(x.textContent.length).fill(st.flag));}}
+  const a=text.length-text.trimStart().length,t=text.trim();return {text:t,runs:pack(codes.slice(a,a+t.length)),eq:eq.map(([s,n,x])=>[s-a,n,x])};
  }
  /* Tabela vira tabela na prova, inclusive com células mescladas. Só uma coluna: é uma caixa de texto. */
  function tableOf(t,book){
@@ -98,7 +98,7 @@
     const pr=kid(tc,'tcPr'),span=Math.max(1,Number(val(kid(pr,'gridSpan')))||1),vm=kid(pr,'vMerge'),x=cellText(tc,book);
     const go=vm&&!/restart/i.test(val(vm))&&openv.has(c);
     if(go){openv.get(c)[2]++;rows[r].push(...Array(span).fill(''));}
-    else{rows[r].push(x.text,...Array(span-1).fill(''));if(x.runs.some(q=>q[1]))fx.push([r,c,x.runs]);if(!r&&x.text&&!x.runs.every(q=>q[1]&1))bold=false;const m=[r,c,1,span];if(vm)openv.set(c,m);else openv.delete(c);if(vm||span>1)merge.push(m);}
+    else{rows[r].push(x.text,...Array(span-1).fill(''));if(x.runs.some(q=>q[1])||x.eq.length)fx.push([r,c,x.runs,x.eq]);if(!r&&x.text&&!x.runs.every(q=>q[1]&1))bold=false;const m=[r,c,1,span];if(vm)openv.set(c,m);else openv.delete(c);if(vm||span>1)merge.push(m);}
     c+=span;
    });width=Math.max(width,c);
   });
@@ -119,9 +119,9 @@
    if(table){if(!tables.has(table)){const x=tableOf(table,book);tables.set(table,x);if(x?.rows)out.push({text:'',marked:false,figure:false,table:x,plain:x.rows.map(r=>r.join('\t')).join('\n')});else if(!x)out.push({text:'',marked:false,figure:false,loose:true});}const x=tables.get(table);if(x?.rows)continue;if(x?.box)frame=table;}
    if(frame&&!frames.has(frame))frames.set(frame,frames.size+1);
    const chain=paraChain(p,book),place=layout(p,chain),numbered=kid(kid(p,'pPr'),'numPr')||chain.map(x=>kid(kid(x,'pPr'),'numPr')).find(Boolean);
-   let text='',flags='',figure=false;const images=[],codes=[],colors=[];
+   let text='',flags='',figure=false;const images=[],codes=[],colors=[],eqs=[];
    for(const n of p.getElementsByTagNameNS('*','*')){
-    if(!['drawing','pict','object','blip','imagedata','t','tab','br','cr'].includes(n.localName)||old(n)||nearest(n,'p')!==p&&n.localName!=='blip')continue;
+    if(!['drawing','pict','object','blip','imagedata','oMath','t','tab','br','cr'].includes(n.localName)||old(n)||nearest(n,'p')!==p&&n.localName!=='blip')continue;
     if(['drawing','pict','object'].includes(n.localName)){const inside=[...n.getElementsByTagNameNS('*','*')].map(x=>x.localName);if(!inside.includes('txbxContent')&&!inside.includes('blip')&&!inside.includes('imagedata')&&!inside.includes('line'))figure=true;continue;}
     if(['blip','imagedata'].includes(n.localName)){
      let host=n.parentElement;while(host&&!(host.localName==='p'&&host.namespaceURI===body.namespaceURI))host=host.parentElement;if(host!==p)continue;
@@ -129,6 +129,7 @@
       images.push({id,crop:cut?['l','t','r','b'].map(k=>Math.min(.95,Math.max(0,(Number(attr(cut,k))||0)/100000))):null,mm:ext?Math.round(Number(attr(ext,'cx'))/36000):css?Math.round(css[1]*.3528):0,alt:(attr(doc,'descr')||'').replace(/\s+/g,' ').trim().slice(0,240),a:place.a});}
      continue;
     }
+    if(n.localName==='oMath'){if(nearest(n,'oMath')||nearest(n,'del'))continue;const tree=DC15Math.parse(n),t=DC15Math.linear(tree);if(!t)continue;if(nearest(n,'oMathPara')&&!place.a)place.a='c';eqs.push([text.length,t.length,tree]);text+=t;flags+='0'.repeat(t.length);for(let k=0;k<t.length;k++){codes.push(0);colors.push('');}continue;}
     if(n.namespaceURI!==body.namespaceURI)continue;
     let run=null,no=false;
     for(let a=n.parentElement;a&&a!==p;a=a.parentElement){if(['del','moveFrom','pPr'].includes(a.localName)){no=true;break;}if(a.localName==='r'&&!run)run=a;}
@@ -152,11 +153,11 @@
    const size=place.z?[...place.z].sort((a,b)=>b[1]-a[1])[0][0]:0;
    /* Um parágrafo pode ter várias alternativas, separadas por quebra de linha ou coladas. */
    let at=0;original.split('\n').forEach((line,i)=>{
-    const cuts=[0];if(/^\s*A\)/.test(line)){let from=1;for(const L of 'BCDE'){const k=line.indexOf(L+')',from);if(k<0)break;cuts.push(k);from=k+2;}if(cuts.length<3)cuts.length=1;}
+    const cuts=[0];if(/^\s*A\)/.test(line)){let from=1;for(const L of 'BCDE'){let k=line.indexOf(L+')',from);while(k>0&&line[k-1]==='(')k=line.indexOf(L+')',k+2);if(k<0)break;cuts.push(k);from=k+2;}if(cuts.length<3)cuts.length=1;}
     cuts.forEach((c,j)=>{
      const end=cuts[j+1]??line.length,piece=line.slice(c,end),first=!i&&!j,solid=[...piece].map((ch,k)=>/\s/.test(ch)?'':flags[at+c+k]).join('');
      const lead=piece.length-piece.trimStart().length,clean=piece.trim(),code=codes.slice(at+c+lead,at+c+lead+clean.length),tint=colors.slice(at+c+lead,at+c+lead+clean.length),pre=first?prefix:'';
-     out.push({text:pre?pre+clean:piece,marked:solid.length>0&&solid.split('1').length-1>solid.length*.6,figure:figure&&!images.length&&first,rich:{runs:pack([...Array(pre.length).fill(0),...code]),tint,a:place.a,l:prefix?0:place.l,e:place.e,f:first?(place.f||(/^\t/.test(piece)?567:0)):place.f<0?place.f:0,size,listed:!!prefix,box:frame?frames.get(frame):0}});
+     out.push({text:pre?pre+clean:piece,marked:solid.length>0&&solid.split('1').length-1>solid.length*.6,figure:figure&&!images.length&&first,rich:{runs:pack([...Array(pre.length).fill(0),...code]),tint,a:place.a,l:prefix?0:place.l,e:place.e,f:first?(place.f||(/^\t/.test(piece)?567:0)):place.f<0?place.f:0,size,listed:!!prefix,eq:eqs.filter(([s,n])=>s>=at+c+lead&&s+n<=at+c+lead+clean.length).map(([s,n,x])=>[s-at-c-lead+pre.length,n,x]),box:frame?frames.get(frame):0}});
     });at+=line.length+1;
    });
    if(images.length)out.push({text:'',marked:false,figure:true,images});
@@ -225,7 +226,7 @@
   const seen=new Map(),out=[];
   for(const r of rows)if(r.rich&&r.text.trim()){
    const t=r.text.trim(),top=heading.test(t),k=lineKey(top?t.replace(/\([^()]*(?:pontos?|pts?|\d,\d+|adaptad[ao]|enade)[^()]*\)/giu,' '):t);if(!k)continue;const o=seen.get(k)||0;seen.set(k,o+1);const x=r.rich,special=r.rich.listed||/^\(?[A-Ea-e][).]\s|^(?:I{1,3}|IV|VI{0,3}|IX|X)\s*[.)–-]/.test(t),l=special?0:x.l,f=special?0:x.f,runs=x.runs.some(z=>z[1])?x.runs:0;
-   if(runs||['c','r','l'].includes(x.a)||l>=170||Math.abs(f)>=170&&(f>0||l>0)||x.e>=170||x.small||x.box)out.push({t,k,o,r:runs||0,a:x.a,l,e:x.e,f,s:x.small?1:0,b:x.box});
+   if(runs||x.eq?.length||['c','r','l'].includes(x.a)||l>=170||Math.abs(f)>=170&&(f>0||l>0)||x.e>=170||x.small||x.box)out.push({t,k,o,r:runs||0,a:x.a,l,e:x.e,f,s:x.small?1:0,b:x.box,...(x.eq?.length?{m:x.eq}:{})});
   }
   return out;
  }
@@ -253,7 +254,7 @@
   const suspects=hideAnswer(rows);
   const text=rows.map(r=>r.text.replace(/[ \t]+$/,'')).join('\n').replace(/\n{3,}/g,'\n\n').trim();
   if(!text)throw new Error('Não há texto no documento.');
-  return {text,key,figures:[...figures],assets,rich:richLines(rows),suspects,boxed:[...boxed],loose:[...loose],cover,perception,isAI};
+  return {text,key,equations:rows.reduce((n,r)=>n+(r.rich?.eq?.length||0)+(r.table?.fx||[]).reduce((k,f)=>k+(f[3]?.length||0),0),0),figures:[...figures],assets,rich:richLines(rows),suspects,boxed:[...boxed],loose:[...loose],cover,perception,isAI};
  }
  async function readPptx(file){
   const {bytes,dir}=await open(file,'.pptx'),out=[];
