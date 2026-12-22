@@ -57,6 +57,16 @@ revised = [
     ("JSON.stringify([dcGuidanceSignature(e),DC_GUIDANCE_VERSION])",
      "JSON.stringify([dcGuidanceSignature(e),DC_GUIDANCE_VERSION,'ppc-references-v2'])"),
 ]
+# Textos que descreviam a versão sem IA integrada.
+outdated=[
+    ('<strong>O prompt prepara o pedido; as questões serão produzidas no GPT.</strong>','<strong>Toda questão feita com IA precisa da sua revisão.</strong>'),
+    ('A elaboração e a revisão por IA são preparadas em um texto para copiar ao chat. Não há geração automática por IA dentro deste HTML.','As questões podem vir da IA do sistema, da sua própria IA ou ser escritas por você. Todas passam pela sua conferência.'),
+    ('Esta etapa é opcional. Depois de revisar as questões produzidas no chat, você pode cadastrá-las, imprimir as versões e guardar um backup.','Aqui ficam as questões que você guardou. Revise cada uma, monte a prova e guarde uma cópia de segurança.'),
+    ('<small>Elaborador de prompts</small>','<small>Elaboração e montagem de provas</small>'),
+]
+for before, after in outdated:
+    if before not in base: raise ValueError('Texto não encontrado: '+before[:50])
+    base=base.replace(before,after)
 # A abertura volta a pedir ciência quando as orientações mudam.
 if base.count("const DC_GUIDANCE_VERSION='2026-12-20.3'")!=1: raise ValueError('Versão das orientações não encontrada.')
 base=base.replace("const DC_GUIDANCE_VERSION='2026-12-20.3'","const DC_GUIDANCE_VERSION='2026-12-22.1'",1)
@@ -77,6 +87,9 @@ if '2026-11-12.docx' in base or '3.4.16 e 3.14' in base:
 pattern=r'(<script id="planSource" type="application/octet-stream">)([^<]+)(</script>)'
 def plan(m):
     decoded=base64.b64decode(m[2],validate=True).decode('utf-8')
+    for before, after in [('<b>Local</b><span>sem envio de dados</span>','<b>Neste navegador</b><span>onde os rascunhos ficam</span>'),('Nenhum dado é enviado para serviços externos.','Os textos só saem deste navegador quando você usa a IA do sistema.')]:
+        if before not in decoded: raise ValueError('Texto do plano não encontrado: '+before[:50])
+        decoded=decoded.replace(before,after)
     decoded=decoded.replace('As verificações são locais; não há IA conectada nem aprovação institucional automática.', 'Os registros ficam no navegador. Revise o documento antes de aplicar; o sistema não aprova planos automaticamente.')
     decoded=decoded.replace("field('Créditos','credits','Dado de referência. O protótipo não converte créditos automaticamente.','number')", "field('Créditos','credits','Informe a quantidade indicada para a disciplina: valores comuns são 03, 04 e 06. Estágios obrigatórios e disciplinas de licenciatura podem ter outra quantidade; confira o código na matriz curricular correspondente.','number')")
     decoded=decoded.replace("field('Carga horária oficial em horas de 60 minutos','targetHours','Informe após conferir a unidade no documento oficial. Aulas e horas são calculadas separadamente.','number')", "field('Carga horária oficial em horas de 60 minutos','targetHours','Informe a carga horária oficial da matriz da turma. Como referência frequente: 03 créditos = 45h, 04 = 60h e 06 = 90h. Para estágios obrigatórios e formação de professores, confira os créditos e a carga horária da matriz aplicável; os dados de estágio variam. Aulas e horas são calculadas separadamente.','number')")
@@ -103,11 +116,11 @@ def plan(m):
     law_before='A mediação pedagógica e as decisões avaliativas permanecerão sob responsabilidade docente.\';'
     if law_before not in decoded: raise ValueError('Texto-base de IA não encontrado no módulo do plano.')
     decoded=decoded.replace(law_before,'A mediação pedagógica e as decisões avaliativas permanecerão sob responsabilidade docente, conforme a Resolução CNE/CP nº 1/2026.\';',1)
-    inner=inject(decoded,['calendar.js','pedagogy.js','imports-plan.js','focus.js','dialog-viewport-plan.js','references.js','plan-ai.js','plan-import.js'])
+    inner=inject(decoded,['calendar.js','pedagogy.js','imports-plan.js','focus.js','dialog-viewport-plan.js','references.js','plan-ai.js','plan-import.js','guide-plan.js'])
     return m[1]+base64.b64encode(inner.encode()).decode()+m[3]
 html,n=re.subn(pattern,plan,base)
 if n!=1: raise ValueError('Esperado um único módulo de planos')
-html=inject(html,['question-standards.js','model.js','bank.js','word-reader.js','imports.js','materials.js','questions-focus.js','dialog-viewport.js','references.js','paper-puc.js','output-review.js','assessment-analysis.js','question-authoring.js','ai-router.js','paper-rules.js','ai-paste.js','ai-policy.js','ai-generate.js'])
+html=inject(html,['question-standards.js','model.js','bank.js','word-reader.js','imports.js','materials.js','questions-focus.js','dialog-viewport.js','references.js','paper-puc.js','output-review.js','assessment-analysis.js','question-authoring.js','ai-router.js','paper-rules.js','ai-paste.js','ai-policy.js','ai-generate.js','guide-questions.js'])
 shutil.copytree(SRC,OUT,dirs_exist_ok=True)
 (OUT/'index.html').write_text(html,encoding='utf-8')
 (OUT/'referencias').mkdir(exist_ok=True)

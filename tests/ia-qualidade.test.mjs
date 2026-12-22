@@ -49,7 +49,7 @@ test('questão fraca é reescrita e divergência de gabarito é avisada',async t
   const run=async(task,pl)=>{calls.push([task,pl.problemas||[]]);if(task==='revisar')return {result:{respostaCorreta:'MAIS_DE_UMA',raciocinio:'duas cabem',alternativasFracas:[],enunciadoSuficiente:true,problemas:[]},model:'r'};
    const good=task==='refinar';return {result:{tema:'',competencia:'c',conteudosNecessarios:'',baseDificuldade:'',enunciado:W(good?120:20),comando:'Qual?',justificativa:'j',alternativas:[0,1,2,3].map(i=>({texto:'o'+i+' '+W(12),correta:!i,erroConceitual:'erro de conceito aqui',explicacao:W(12)}))},model:'a'};};
   const d=await DC15Generate.make(e,{tipo:'Objetiva',formato:'unica',tema:'x',bloom:4,dificuldade:'Média',alternativas:4,posicao:2},1,[],{progress(){},run});return {calls,agree:d.report.agree,words:d.report.words,key:d.row.gabarito};});
- assert.deepEqual(r.calls.map(c=>c[0]),['elaborar','revisar','refinar','revisar']);assert(r.calls[2][1].some(x=>/só 20 palavras/.test(x))&&r.calls[2][1].some(x=>/MAIS DE UMA/.test(x)));
+ assert.deepEqual(r.calls.map(c=>c[0]),['elaborar','revisar','refinar','revisar','refinar','revisar']);assert(r.calls[2][1].some(x=>/só 20 palavras/.test(x))&&r.calls[2][1].some(x=>/MAIS DE UMA/.test(x)));
  assert.equal(r.agree,false);assert.equal(r.words,120);assert.equal(r.key,'C');
 });
 test('prova informa o uso de IA aos estudantes e registra a origem para o professor',async t=>{
