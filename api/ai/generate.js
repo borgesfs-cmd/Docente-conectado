@@ -76,7 +76,7 @@ async function callModel(endpoint, model, field, source, isQuestion, apiKey, fet
           { role: 'system', content: systemMessage(isQuestion, field) },
           { role: 'user', content: `Campo: ${field}\nContexto:\n${source}` }
         ],
-        max_tokens: isQuestion ? 1600 : field === 'Apresentação das metodologias ativas' ? 900 : 560,
+        max_tokens: isQuestion ? 2600 : field === 'Apresentação das metodologias ativas' ? 900 : 560,
         temperature: isQuestion ? 0.35 : 0.25,
         stream: false
       })
