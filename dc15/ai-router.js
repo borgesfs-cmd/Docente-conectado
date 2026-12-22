@@ -21,7 +21,7 @@
    if(!payload.text||typeof payload.text!=='string')throw Error('O serviço não retornou uma resposta válida.');
    window.dc15LastAIModel=String(payload.model||'modelo gratuito');
    window.dc15LastAIProvider=String(payload.provider||'provedor em nuvem');
-   const providerLabel=window.dc15LastAIProvider==='groq'?'Groq':window.dc15LastAIProvider==='mistral'?'Mistral AI':window.dc15LastAIProvider==='vercel-ai-gateway'?'Vercel AI Gateway':window.dc15LastAIProvider;
+   const providerLabel=window.dc15LastAIProvider==='groq'?'Groq':window.dc15LastAIProvider==='vercel-ai-gateway'?'Vercel AI Gateway':window.dc15LastAIProvider;
    progress('Resposta recebida de '+providerLabel+' · '+window.dc15LastAIModel+'. Revise antes de usar.');
    return payload.text.slice(0,6000);
   }finally{clearTimeout(timer);}
