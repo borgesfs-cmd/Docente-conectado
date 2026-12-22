@@ -1,4 +1,4 @@
-import '../dc15/question-standards.js';
+import '../../dc15/question-standards.js';
 const MODELS = [
   'nvidia/nemotron-3.5-lightning-free',
   'recursive/flint-v1.1',
@@ -6,13 +6,11 @@ const MODELS = [
 ];
 const GATEWAY = 'https://ai-gateway.vercel.sh/v1/chat/completions';
 const GROQ = 'https://api.groq.com/openai/v1/chat/completions';
-const MISTRAL = 'https://api.mistral.ai/v1/chat/completions';
 const GROQ_MODELS = [
   'openai/gpt-oss-20b',
   'openai/gpt-oss-120b',
   'qwen/qwen3.8-27b'
 ];
-const MISTRAL_MODELS = ['mistral-small-latest'];
 const PLAN_FIELDS = new Set([
   'Conteúdo programático', 'Metodologia', 'Concepção de avaliação',
   'Apresentação das metodologias ativas', 'Observação do cronograma',
@@ -100,18 +98,17 @@ async function callModel(endpoint, model, field, source, isQuestion, apiKey, fet
   }
 }
 
-export async function routeGeneration(body, apiKey, fetchImpl = fetch, groqApiKey = '', mistralApiKey = '') {
-  if (!apiKey && !groqApiKey && !mistralApiKey) throw Object.assign(new Error('Roteador ainda não configurado.'), { status: 503 });
+export async function routeGeneration(body, apiKey, fetchImpl = fetch, groqApiKey = '') {
+  if (!apiKey && !groqApiKey) throw Object.assign(new Error('Roteador ainda não configurado.'), { status: 503 });
   const { field, source, isQuestion } = sourceText(body);
-  const excluded = new Set(Array.isArray(body.excludeModels) ? body.excludeModels.filter(x => MODELS.includes(x) || GROQ_MODELS.includes(x) || MISTRAL_MODELS.includes(x)) : []);
+  const excluded = new Set(Array.isArray(body.excludeModels) ? body.excludeModels.filter(x => MODELS.includes(x) || GROQ_MODELS.includes(x)) : []);
   const candidates = MODELS.filter(model => !excluded.has(model));
   const failures = [];
   const deadline = Date.now() + 42000;
-  // Provider order: Groq, optional Mistral, then Vercel AI Gateway.
+  // Provider order: Groq, then Vercel AI Gateway.
   // Provider keys stay in server-side environment variables and never reach the browser.
   const routes = [
     ...(groqApiKey ? GROQ_MODELS.filter(model => !excluded.has(model)).map(model => ({ endpoint: GROQ, model, key: groqApiKey, provider: 'groq' })) : []),
-    ...(mistralApiKey ? MISTRAL_MODELS.filter(model => !excluded.has(model)).map(model => ({ endpoint: MISTRAL, model, key: mistralApiKey, provider: 'mistral' })) : []),
     ...(apiKey ? candidates.map(model => ({ endpoint: GATEWAY, model, key: apiKey, provider: 'vercel-ai-gateway' })) : [])
   ];
   if (!routes.length) throw Object.assign(new Error('Não há outro modelo gratuito disponível para esta resposta.'), { status: 409 });
@@ -157,10 +154,9 @@ export default async function handler(req, res) {
   const key = process.env.AI_GATEWAY_API_KEY || (typeof oidcToken === 'string' ? oidcToken : '');
   // Accept the mixed-case name already used by this project's secret setting.
   const groqKey = process.env.GROQ_API_KEY || process.env.groq_API_Key || '';
-  const mistralKey = process.env.MISTRAL_API_KEY || '';
-  if (!key && !groqKey && !mistralKey) return json(res, 503, { error: 'Geração em nuvem ainda não está configurada.' }, responseOrigin);
+  if (!key && !groqKey) return json(res, 503, { error: 'Geração em nuvem ainda não está configurada.' }, responseOrigin);
   try {
-    const result = await routeGeneration(req.body, key, fetch, groqKey, mistralKey);
+    const result = await routeGeneration(req.body, key, fetch, groqKey);
     return json(res, 200, result, responseOrigin);
   } catch (error) {
     const status = [400, 409, 503].includes(error.status) ? error.status : 502;
