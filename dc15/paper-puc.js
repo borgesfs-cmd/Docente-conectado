@@ -150,7 +150,7 @@
  .dc-paper p{margin:0 0 5pt;text-align:justify}.dc-paper .center{text-align:center}.dc-paper .hang{padding-left:14pt;text-indent:-14pt}.dc-paper .source{text-align:right;font-size:9pt}.dc-paper .pre{white-space:pre-wrap}
  .dc-paper header.exam-head{display:grid;grid-template-columns:28.8mm minmax(0,1fr);gap:5mm;border:0;padding:0;margin:0 0 6mm;align-items:start}.dc-paper header.exam-head img{width:28.8mm;max-width:100%;margin:0}
  .dc-paper .exam-head .institution{font:inherit;letter-spacing:0;color:#000;margin:0;text-transform:none}
- .dc-paper .exam-title{margin:0 0 2mm}.dc-paper .exam-title h1{font:700 13pt/1.2 "Times New Roman",Times,serif;letter-spacing:0;color:#000}
+ .dc-paper .exam-title{display:block;margin:0 0 2mm;text-align:center}.dc-paper .exam-title h1,.dc-paper .exam-version{text-align:center}.dc-paper .exam-title h1{font:700 13pt/1.2 "Times New Roman",Times,serif;letter-spacing:0;color:#000}
  .dc-paper .exam-version,.dc-paper .paper-meta,.dc-paper .paper-student{font:11pt/1.3 "Times New Roman",Times,serif;letter-spacing:0;color:#000}.dc-paper .exam-version{font-weight:700}
  .dc-paper .paper-student{border:0;padding:1mm 0;margin:0 0 4mm}.dc-paper .exam-instructions{background:none;border:1px solid #000;padding:2mm 3mm;margin:0 0 5mm}
  .dc-paper .exam-cols{column-count:2;column-gap:12.5mm;margin:0 0 4mm}.dc-paper .exam-item{border:0;padding:0;margin:0 0 6mm}
@@ -198,7 +198,7 @@
    const c=el.classList,tag=el.tagName;
    if(tag==='HEADER'){const text=[...el.querySelector('div').children].map(x=>dcWP(x.textContent.replace(/\u00a0/g,' '),{kind:'label'})).join('');return dcWTable([[await img(el.querySelector('img'),105.6,150,'left'),text]],[2080,W-2080],'header').replace(/<w:tblBorders>[\s\S]*?<\/w:tblBorders>/,'')+para('',{after:60});}
    if(c.contains('exam-foot'))return '';
-   if(c.contains('exam-title'))return dcWP(el.querySelector('h1').textContent,{kind:'title'})+(el.querySelector('.exam-version')?dcWP('VERSÃO DO PROFESSOR',{kind:'label',bold:true}):'');
+   if(c.contains('exam-title'))return dcWP(el.querySelector('h1').textContent,{kind:'title',align:'center'})+(el.querySelector('.exam-version')?dcWP('VERSÃO DO PROFESSOR',{kind:'label',bold:true,align:'center'}):'');
    if(c.contains('paper-meta'))return dcWP([...el.children].map(x=>x.textContent).join('     '),{kind:'label'});
    if(c.contains('paper-student'))return para(run(el.textContent),{align:'left',before:80,after:160});
    if(c.contains('paper-draft'))return dcWP('RASCUNHO · NÃO APLICAR\n'+(el.lastChild?.textContent||''),{kind:'warn'});

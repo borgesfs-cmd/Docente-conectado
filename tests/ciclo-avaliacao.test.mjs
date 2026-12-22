@@ -143,3 +143,9 @@ test('endpoint: caminho do módulo compartilhado existe na estrutura publicada',
  const src=readFileSync(new URL('../api/ai/generate.js',import.meta.url),'utf8'),rel=src.match(/^import '([^']+)'/)[1];
  assert.doesNotThrow(()=>readFileSync(new URL(rel,new URL('../api/ai/generate.js',import.meta.url))));
 });
+test('título da prova sai centralizado na tela e no Word, nas duas versões',async t=>{
+ const ctx=await browser.newContext();t.after(()=>ctx.close());const p=await ctx.newPage();p.on('dialog',d=>d.accept());await p.goto(new URL('../dist/index.html',import.meta.url).href);
+ const r=await p.evaluate(async()=>{const e=exam();e.title='Prova de SUAS e SUS';const d=dcProof(e),out=[];Object.assign(d,{sourceMode:'text',body:'Questão 1. Texto fictício.\nA) Um\nB) Dois\nC) Três\nD) Quatro'});for(const teacher of [false,true]){const box=document.createElement('div');box.innerHTML=dcPaperArticle(e,d,teacher);document.body.append(box);const h=box.querySelector('.exam-title h1'),g=document.createRange();g.selectNodeContents(h);const t=g.getBoundingClientRect(),b=box.querySelector('.exam-title').getBoundingClientRect(),q=box.querySelector('.dc-paper').getBoundingClientRect();out.push(Math.abs((t.left+t.right)-(b.left+b.right))<3&&Math.abs((b.left+b.right)-(q.left+q.right))<3);box.remove();
+  const x=new TextDecoder().decode(await(await dcWordDocument(e,d,teacher)).arrayBuffer());const i=x.indexOf('Prova de SUAS e SUS</w:t>');out.push(i<0?'compactado':/w:jc w:val="center"/.test(x.slice(x.lastIndexOf('<w:p>',i),i)));}return out;});
+ assert.deepEqual(r,[true,true,true,true]);
+});
