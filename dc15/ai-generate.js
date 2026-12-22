@@ -30,6 +30,7 @@
  function toRow(raw,spec,points,model){
   const FIXED={afirmativas:'Considerando a situação descrita, avalie as afirmações a seguir.',assercao:'Considerando a situação descrita, avalie as asserções a seguir e a relação proposta entre elas.',discursiva:'Com base na situação descrita, faça o que se pede nos itens a seguir.'};
   if(FIXED[spec.formato])raw.comando=FIXED[spec.formato];
+  raw.enunciado=s(raw.enunciado).replace(/\s*(?:Considerando|Com base|A partir|Diante|Tendo em vista)[^.?!]*[,:]?$/i,m=>/[.?!]$/.test(m)?m:'').trim();
   const base={tipo:spec.tipo,tema:(s(raw.tema)||spec.tema).slice(0,180),competencia:s(raw.competencia),bloom:spec.bloom,dificuldade:spec.dificuldade,baseDificuldade:s(raw.baseDificuldade).slice(0,1800),conteudosNecessarios:s(raw.conteudosNecessarios).slice(0,1800),potencialDiscriminativo:'Não estimável',baseDiscriminativa:'Depende de dados de aplicação.',pontos:points,enunciado:s(raw.enunciado),comando:s(raw.comando),fonte:'',provedorIA:'Groq',modeloIA:s(model).slice(0,160)};
   if(spec.formato==='unica'){
    const xs=raw.alternativas||[],right=xs.filter(a=>a.correta);if(xs.length!==spec.alternativas||right.length!==1)throw Error('a IA não devolveu '+spec.alternativas+' alternativas com uma única correta');
@@ -52,7 +53,7 @@
  }
  /* Verificações objetivas que não dependem de outra IA. */
  function lint(raw,spec){
-  const out=[],n=count(raw.enunciado),min=spec.formato==='discursiva'?100:80;
+  const out=[],n=count(raw.enunciado),min=100;
   if(n<min)out.push('O enunciado tem só '+n+' palavras. Desenvolva a situação com contexto, sequência de fatos e dados observáveis.');
   if(spec.formato==='unica'){
    const xs=raw.alternativas||[],right=xs.find(a=>a.correta),wrong=xs.filter(a=>!a.correta);
@@ -87,11 +88,15 @@
      const d=await run('revisar',{...context(e,spec,0),material:'',questao:text(row).slice(0,6500),autor:model},opt),v=d.result,objective=spec.tipo==='Objetiva';
      const agree=!objective||v.respostaCorreta===row.gabarito,serious=v.problemas.filter(x=>x.gravidade==='alta'||(x.gravidade==='media'&&!round));
      report={agree,answer:v.respostaCorreta,model:d.model,rounds:round,notes:v.problemas.filter(x=>x.gravidade!=='baixa').map(x=>x.ponto+' '+x.sugestao)};
+     if(v.exigeAnalise===false)problems.push('A questão se resolve só com a definição, sem analisar o caso. Tire os termos técnicos do caso e exija integrar pelo menos dois dados.');
+     if(v.casoVerossimil===false)problems.push('O caso é inverossímil. Troque por uma situação comum na prática profissional ou no cotidiano.');
+     problems.push(...(v.errosConceituais||[]).map(x=>'Erro conceitual apontado: '+x));
+     report.concept=(v.errosConceituais||[]).length+(v.casoVerossimil===false)+(v.exigeAnalise===false);report.notes.unshift(...(v.errosConceituais||[]).map(x=>'Confira o conceito: '+x));
      if(!agree)problems.push('Um revisor resolveu a questão e respondeu '+v.respostaCorreta.replace(/_/g,' ')+', mas o gabarito é '+row.gabarito+'. Raciocínio dele: '+v.raciocinio);
      problems.push(...serious.map(x=>x.ponto+' '+x.sugestao),...(round?[]:v.alternativasFracas.filter(x=>x.letra!==row.gabarito||!objective).map(x=>'Alternativa '+x.letra+' fraca: '+x.motivo)));
     }catch(err){if(signal?.aborted||err.limit)throw err;report={agree:null,rounds:round,notes:[]};}
    }
-   if(!problems.length||round===2||(round===1&&report?.agree!==false))break;
+   if(!problems.length||round===2||(round===1&&report?.agree!==false&&!report?.concept))break;
    progress('Reescrevendo: enunciado e distratores');
    raw=await ask('refinar',{questao:JSON.stringify(raw).slice(0,6500),problemas:problems.map(x=>x.slice(0,500)).slice(0,14)});
    problems=[];const again=build();if(!again)throw Error('A IA não chegou a uma versão válida. Tente de novo.');row=again;const left=lint(raw,spec);report={agree:null,rounds:round+1,notes:left};
@@ -105,13 +110,14 @@
  function share(e){const n=qpTotal(qpConfig(e)),t=Number(String(e.target??'').replace(',','.'));if(!(t>0)||!n)return 1;return Math.floor(t/n*100)/100;}
  function verdict(d){
   const r=d.report||{},ok=d.spec.tipo==='Objetiva';
+  if(r.agree===true&&r.concept)return '<p class="dc15-verdict bad"><strong>O revisor ainda aponta fragilidade nesta questão.</strong> Veja os pontos para conferir, peça para reescrever ou descarte.</p>';
   if(r.agree===true)return '<p class="dc15-verdict ok"><strong>'+(ok?'Gabarito confirmado por outro modelo, que resolveu a questão sem vê-lo.':'Revisada por outro modelo.')+'</strong> Enunciado com '+r.words+' palavras'+(r.rounds?'; reescrita '+(r.rounds>1?'duas vezes':'uma vez')+' após crítica':'')+'.</p>';
   if(r.agree===false)return '<p class="dc15-verdict bad"><strong>Atenção: outro modelo chegou a '+(L.includes(r.answer)?'outra resposta ('+esc(r.answer)+')':'mais de uma resposta possível ou a nenhuma')+'.</strong> Confira o gabarito com cuidado ou peça para reescrever.</p>';
   return '<p class="dc15-verdict"><strong>A versão final não passou pela segunda conferência.</strong> Redobre a sua revisão.</p>';
  }
  function cardOf(d,i,e){
   const q=d.row,saved=!!d.saved;
-  return '<article class="dc15-paste-card"><h4>'+(saved?'Questão '+(i+1)+' · já guardada':'<label class="check"><input type="checkbox" data-dc15-gen-pick="'+i+'"'+(d.report?.agree===false?'':' checked')+'> Questão '+(i+1)+' · '+esc(q.tipo)+' · '+esc(DC15Paper.points(q.pontos))+'</label>')+'</h4>'+verdict(d)+'<p class="paper-copy">'+esc(q.enunciado)+'</p><p class="paper-copy"><strong>'+esc(q.comando)+'</strong></p>'+(q.alternativas?'<ol type="A">'+q.alternativas.map((a,j)=>'<li'+(L[j]===q.gabarito?' class="dc15-draft-correct"':'')+'>'+esc(a)+(L[j]===q.gabarito?' <strong>— gabarito</strong>':'')+'</li>').join('')+'</ol>':'')+
+  return '<article class="dc15-paste-card"><h4>'+(saved?'Questão '+(i+1)+' · já guardada':'<label class="check"><input type="checkbox" data-dc15-gen-pick="'+i+'"'+(d.report?.agree===false||d.report?.concept?'':' checked')+'> Questão '+(i+1)+' · '+esc(q.tipo)+' · '+esc(DC15Paper.points(q.pontos))+'</label>')+'</h4>'+verdict(d)+'<p class="paper-copy">'+esc(q.enunciado)+'</p><p class="paper-copy"><strong>'+esc(q.comando)+'</strong></p>'+(q.alternativas?'<ol type="A">'+q.alternativas.map((a,j)=>'<li'+(L[j]===q.gabarito?' class="dc15-draft-correct"':'')+'>'+esc(a)+(L[j]===q.gabarito?' <strong>— gabarito</strong>':'')+'</li>').join('')+'</ol>':'')+
    '<details><summary>'+(q.alternativas?'Justificativa e análise dos distratores':'Padrão de resposta e critérios')+'</summary><p class="paper-copy">'+esc(q.justificativa||q.respostaEsperada||'')+'</p><p class="paper-copy">'+esc(q.distratores||q.rubrica||'')+'</p></details>'+
    (d.report?.notes?.length?'<details><summary>Pontos para você conferir ('+d.report.notes.length+')</summary><ul>'+d.report.notes.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>':'')+
    (saved?'':'<div class="dc15-rewrite"><label for="dc15Wish'+i+'">O que mudar nesta questão?</label><input id="dc15Wish'+i+'" maxlength="450" placeholder="Ex.: usar um caso em escola; deixar o distrator C mais próximo do correto"><button type="button" data-dc15-gen="rewrite" data-i="'+i+'" '+(job?'disabled':'')+'>Reescrever</button><button type="button" data-dc15-gen="drop" data-i="'+i+'" '+(job?'disabled':'')+'>Descartar</button></div>')+'</article>';
